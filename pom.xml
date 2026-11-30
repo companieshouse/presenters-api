@@ -28,8 +28,8 @@
         <opentelemetry.version>2.34.0</opentelemetry.version>
         <opentelemetry.logback.appender.version>2.34.0-alpha</opentelemetry.logback.appender.version>
         <!-- CH-dependencies -->
-        <ch-dependency-bom.version>0.1.40</ch-dependency-bom.version>
-        <ch-test-bom.version>0.1.40</ch-test-bom.version>
+        <ch-dependency-bom.version>0.1.42</ch-dependency-bom.version>
+        <ch-test-bom.version>0.1.42</ch-test-bom.version>
         <rest-service-common-library.version>2.0.16</rest-service-common-library.version>
 
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
