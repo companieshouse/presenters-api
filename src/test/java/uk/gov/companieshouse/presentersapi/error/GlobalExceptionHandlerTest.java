@@ -1,13 +1,16 @@
 package uk.gov.companieshouse.presentersapi.error;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,12 +19,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.exception.InternalServerError;
 import uk.gov.companieshouse.presentersapi.exception.PresenterNotFoundException;
+import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotFoundException;
 import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotValidException;
 import uk.gov.companieshouse.presentersapi.exception.PresenterValidationException;
 
@@ -72,6 +77,28 @@ class GlobalExceptionHandlerTest {
         assertNotNull(handler.handleBadRequestException(
             new PresenterValidationException("invalid presenter details"),
             webRequest("/presenters/validate")));
+    }
+
+    @Test
+    @DisplayName("should handle presenter type not found exceptions as bad requests")
+    void shouldHandlePresenterTypeNotFoundExceptionsAsBadRequests() throws NoSuchMethodException {
+        final var badRequestHandler = GlobalExceptionHandler.class
+            .getMethod("handleBadRequestException", Exception.class, WebRequest.class)
+            .getAnnotation(ExceptionHandler.class);
+        final var notFoundHandler = GlobalExceptionHandler.class
+            .getMethod("handleNotFoundException", Exception.class, WebRequest.class)
+            .getAnnotation(ExceptionHandler.class);
+
+        assertTrue(Arrays.asList(badRequestHandler.value()).contains(PresenterTypeNotFoundException.class));
+        assertFalse(Arrays.asList(notFoundHandler.value()).contains(PresenterTypeNotFoundException.class));
+
+        final ApiErrors result = handler.handleBadRequestException(
+            new PresenterTypeNotFoundException("presenter type not found"),
+            webRequest("/presenters/type"));
+
+        assertNotNull(result);
+        assertEquals(1, result.getErrorCount());
+        verify(logger, times(1)).error(anyString(), any(Exception.class), anyMap());
     }
 
     @Test
