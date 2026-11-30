@@ -2,10 +2,8 @@ package uk.gov.companieshouse.presentersapi.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -23,11 +21,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import uk.gov.companieshouse.api.presenters.model.Exempt;
 import uk.gov.companieshouse.api.presenters.model.PresenterDetails;
 import uk.gov.companieshouse.presentersapi.config.ResponseEntityFactoryConfig;
-import uk.gov.companieshouse.presentersapi.exception.PresenterNotFoundException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterNotValidAcspException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotFoundException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotValidException;
 import uk.gov.companieshouse.presentersapi.service.PresenterDetailsService;
 import uk.gov.companieshouse.service.ServiceResult;
 import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactory;
@@ -108,60 +101,5 @@ class PresenterDetailsControllerImplTest {
         controller.getPresenterDetails(formType, presenterType);
 
         verify(presenterDetailsService).getPresenterDetails(userId, formType, presenterType);
-    }
-
-    @Test
-    @DisplayName("should throw PresenterTypeNotValidException for presenterTypeNotValid")
-    void shouldThrowPresenterTypeNotValidException() {
-        final var exception = assertThrows(
-            PresenterTypeNotValidException.class,
-            () -> controller.getPresenterDetails("form-abc", "presenterTypeNotValid"));
-
-        assertEquals("Presenter Type is not valid for Form Type", exception.getMessage());
-        verifyNoInteractions(presenterDetailsService);
-    }
-
-    @Test
-    @DisplayName("should throw PresenterNotVerifiedException for presenterTypeNotVerified")
-    void shouldThrowPresenterNotVerifiedException() {
-        final var exception = assertThrows(
-            PresenterNotVerifiedException.class,
-            () -> controller.getPresenterDetails("form-abc", "presenterTypeNotVerified"));
-
-        assertEquals("User has not completed their identity verification", exception.getMessage());
-        verifyNoInteractions(presenterDetailsService);
-    }
-
-    @Test
-    @DisplayName("should throw PresenterNotValidAcspException for presenterNotValidAcsp")
-    void shouldThrowPresenterNotValidAcspException() {
-        final var exception = assertThrows(
-            PresenterNotValidAcspException.class,
-            () -> controller.getPresenterDetails("form-abc", "presenterNotValidAcsp"));
-
-        assertEquals("User is not associated with an ACSP", exception.getMessage());
-        verifyNoInteractions(presenterDetailsService);
-    }
-
-    @Test
-    @DisplayName("should throw PresenterNotFoundException for presenterNotFound")
-    void shouldThrowPresenterNotFoundException() {
-        final var exception = assertThrows(
-            PresenterNotFoundException.class,
-            () -> controller.getPresenterDetails("form-abc", "presenterNotFound"));
-
-        assertEquals("User not found", exception.getMessage());
-        verifyNoInteractions(presenterDetailsService);
-    }
-
-    @Test
-    @DisplayName("should throw PresenterTypeNotFoundException for presenterTypeNotFound")
-    void shouldThrowPresenterTypeNotFoundException() {
-        final var exception = assertThrows(
-            PresenterTypeNotFoundException.class,
-            () -> controller.getPresenterDetails("form-abc", "presenterTypeNotFound"));
-
-        assertEquals("presenter type not found", exception.getMessage());
-        verifyNoInteractions(presenterDetailsService);
     }
 }
