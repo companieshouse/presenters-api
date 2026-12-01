@@ -6,10 +6,12 @@ import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import uk.gov.companieshouse.api.presenters.model.Exempt;
 import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.presentersapi.repository.ExemptUserRepository;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
+import uk.gov.companieshouse.service.ServiceResult;
 
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +49,14 @@ public class ExemptUserServiceImpl implements ExemptUserService {
             logger.errorContext(email, "Failed to retrieve exempt user by email", exception, logMap);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, DATA_ACCESS_MESSAGE, exception);
         }
+    }
+
+    @Override
+    public ServiceResult<Exempt> getExemptUserDetails(final String email) {
+        return getExemptUserByEmail(email)
+                .map(this::mapExemptUserDaoToExempt)
+                .map(ServiceResult::found)
+                .orElseGet(ServiceResult::notFound);
     }
 
     @Override
@@ -91,5 +101,12 @@ public class ExemptUserServiceImpl implements ExemptUserService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     EXISTENCE_CHECK_DATA_ACCESS_MESSAGE, exception);
         }
+    }
+    private Exempt mapExemptUserDaoToExempt(final ExemptUserDao exemptUserDao) {
+        final var exempt = new Exempt();
+        exempt.setEmail(exemptUserDao.getEmail());
+        exempt.setName(exemptUserDao.getFullName());
+        exempt.setOrganisationName(exemptUserDao.getOrganisation());
+        return exempt;
     }
 }
