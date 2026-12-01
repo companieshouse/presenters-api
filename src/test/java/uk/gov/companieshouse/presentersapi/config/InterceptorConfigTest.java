@@ -64,7 +64,7 @@ class InterceptorConfigTest {
         final var permissionPaths = List.of("/presenters/presenter-types", "/presenters/presenter-details");
         return Stream.of(
             Arguments.of(0, RequestLoggingInterceptor.class, List.of("/presenters/**")),
-            Arguments.of(1, InternalUserInterceptor.class, List.of("/presenters/validation")),
+            Arguments.of(1, InternalUserInterceptor.class, List.of("/presenters/validation","/presenters/exempt-users")),
             Arguments.of(2, TokenPermissionsInterceptor.class, permissionPaths),
             Arguments.of(3, MappablePermissionsInterceptor.class, permissionPaths),
             Arguments.of(4, MappablePermissionsInterceptor.class, permissionPaths)

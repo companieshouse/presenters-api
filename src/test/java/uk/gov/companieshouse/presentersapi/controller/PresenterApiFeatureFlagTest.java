@@ -28,6 +28,7 @@ import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.config.ResponseEntityFactoryConfig;
 import uk.gov.companieshouse.presentersapi.data.bimaps.FormGroupFormTypeBiMap;
 import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
+import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
 import uk.gov.companieshouse.presentersapi.service.PresenterDetailsService;
 import uk.gov.companieshouse.presentersapi.service.PresenterTypesService;
 import uk.gov.companieshouse.presentersapi.service.PresenterValidationService;
@@ -45,6 +46,9 @@ class PresenterApiFeatureFlagTest {
     private PresenterValidationService presenterValidationService;
 
     @Mock
+    private ExemptUserService exemptUserService;
+
+    @Mock
     private FormGroupFormTypeBiMap formGroupFormTypeBiMap;
 
     @Mock
@@ -58,6 +62,7 @@ class PresenterApiFeatureFlagTest {
         .withBean(PresenterDetailsService.class, () -> presenterDetailsService)
         .withBean(PresenterTypesService.class, () -> presenterTypesService)
         .withBean(PresenterValidationService.class, () -> presenterValidationService)
+        .withBean(ExemptUserService.class, () -> exemptUserService)
         .withBean(FormGroupFormTypeBiMap.class, () -> formGroupFormTypeBiMap)
         .withBean(Logger.class, () -> logger);
 
@@ -67,6 +72,7 @@ class PresenterApiFeatureFlagTest {
             assertThat(context.getBeansOfType(PresenterDetailsControllerImpl.class).size(), is(1));
             assertThat(context.getBeansOfType(PresenterTypesControllerImpl.class).size(), is(1));
             assertThat(context.getBeansOfType(PresenterValidationControllerImpl.class).size(), is(1));
+            assertThat(context.getBeansOfType(ExemptUsersControllerImpl.class).size(), is(1));
 
             final var handlerMapping = context.getBean(RequestMappingHandlerMapping.class);
             final var paths = handlerMapping.getHandlerMethods().keySet().stream()
@@ -75,6 +81,7 @@ class PresenterApiFeatureFlagTest {
                 .toList();
 
             assertThat(paths, is(List.of(
+                "/presenters/exempt-user",
                 "/presenters/presenter-details",
                 "/presenters/presenter-types",
                 "/presenters/validation"
@@ -90,10 +97,13 @@ class PresenterApiFeatureFlagTest {
             assertThat(context.getBeansOfType(PresenterDetailsControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterTypesControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterValidationControllerImpl.class).isEmpty(), is(true));
+            assertThat(context.getBeansOfType(ExemptUsersControllerImpl.class).isEmpty(), is(true));
 
             final var mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
             mockMvc.perform(get("/presenters/presenter-details")).andExpect(status().isNotFound());
             mockMvc.perform(get("/presenters/presenter-types")).andExpect(status().isNotFound());
+            mockMvc.perform(get("/presenters/exempt-user").param("email", "test@example.com"))
+                .andExpect(status().isNotFound());
             mockMvc.perform(post("/presenters/validation")
                 .contentType("application/json").content("{}")).andExpect(status().isNotFound());
         });
@@ -105,6 +115,7 @@ class PresenterApiFeatureFlagTest {
             assertThat(context.getBeansOfType(PresenterDetailsControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterTypesControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterValidationControllerImpl.class).isEmpty(), is(true));
+            assertThat(context.getBeansOfType(ExemptUsersControllerImpl.class).isEmpty(), is(true));
         });
     }
 
@@ -127,7 +138,8 @@ class PresenterApiFeatureFlagTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import({PresenterDetailsControllerImpl.class, PresenterTypesControllerImpl.class,
-        PresenterValidationControllerImpl.class, ResponseEntityFactoryConfig.class, FormTypeGuard.class})
+        PresenterValidationControllerImpl.class, ExemptUsersControllerImpl.class,
+        ResponseEntityFactoryConfig.class, FormTypeGuard.class})
     static class ControllerConfiguration {
     }
 }
