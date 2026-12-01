@@ -11,8 +11,8 @@ class OpenTelemetryAppenderInitializerTest {
 
     @Test
     void afterPropertiesSetDelegatesToInstallAppender() {
-        final OpenTelemetry openTelemetry = OpenTelemetry.noop();
-        final OpenTelemetryAppenderInitializer initializer =
+        final var openTelemetry = OpenTelemetry.noop();
+        final var initializer =
                 spy(new OpenTelemetryAppenderInitializer(openTelemetry));
 
         doNothing().when(initializer).installAppender(openTelemetry);
