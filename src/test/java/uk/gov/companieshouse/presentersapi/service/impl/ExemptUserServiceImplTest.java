@@ -3,6 +3,7 @@ package uk.gov.companieshouse.presentersapi.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.mongodb.MongoException;
@@ -14,10 +15,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.presentersapi.repository.ExemptUserRepository;
+import uk.gov.companieshouse.service.ServiceResultStatus;
 
 import java.util.Map;
 import java.util.Optional;
@@ -74,6 +77,66 @@ class ExemptUserServiceImplTest {
                 "missing@example.com",
                 "No Such exempt user with email: ",
                 Map.of("email", "missing@example.com"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenExemptUserDoesNotExist() {
+        when(repository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+
+        final var result = service.getExemptUserDetails("missing@example.com");
+
+        assertThat(result.getStatus()).isEqualTo(ServiceResultStatus.NOT_FOUND);
+        assertThat(result.getData()).isNull();
+        verify(repository).findByEmail("missing@example.com");
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldReturnMappedExemptUserWhenUserExists() {
+        final var exemptUserDao = createExemptUserDao();
+        when(repository.findByEmail("test@example.com")).thenReturn(Optional.of(exemptUserDao));
+
+        final var result = service.getExemptUserDetails("test@example.com");
+
+        assertThat(result.getStatus()).isEqualTo(ServiceResultStatus.FOUND);
+        assertThat(result.getData().getEmail()).isEqualTo("test@example.com");
+        assertThat(result.getData().getName()).isEqualTo("test exempt");
+        assertThat(result.getData().getOrganisationName()).isEqualTo("Exempt Test Ltd");
+        verify(repository).findByEmail("test@example.com");
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldReturnInternalServerErrorWhenExemptUserEmailIsNotUnique() {
+        final var cause = new IncorrectResultSizeDataAccessException(1, 2);
+        when(repository.findByEmail("test@example.com")).thenThrow(cause);
+
+        assertThatThrownBy(() -> service.getExemptUserDetails("test@example.com"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
+                    assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                    assertThat(exception.getCause()).isSameAs(cause);
+                });
+    }
+
+    @Test
+    void shouldReturnServiceUnavailableWhenExemptUserLookupFails() {
+        final var cause = new DataAccessResourceFailureException("mongo unavailable");
+        when(repository.findByEmail("test@example.com")).thenThrow(cause);
+
+        assertThatThrownBy(() -> service.getExemptUserDetails("test@example.com"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
+                    assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(exception.getCause()).isSameAs(cause);
+                });
+    }
+
+    private ExemptUserDao createExemptUserDao() {
+        final var exemptUserDao = new ExemptUserDao();
+        exemptUserDao.setEmail("test@example.com");
+        ReflectionTestUtils.setField(exemptUserDao, "forename", "test");
+        ReflectionTestUtils.setField(exemptUserDao, "surname", "exempt");
+        ReflectionTestUtils.setField(exemptUserDao, "organisation", "Exempt Test Ltd");
+        return exemptUserDao;
     }
 
     @Test

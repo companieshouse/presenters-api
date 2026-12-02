@@ -53,8 +53,11 @@ public class GlobalExceptionHandler{
         return createValidationErrors(ex, request);
     }
 
-    @ExceptionHandler(PresenterValidationException.class)
-      @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler({
+        PresenterValidationException.class,
+        PresenterTypeNotFoundException.class
+    })
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ResponseBody
     public ApiErrors handleBadRequestException(final Exception ex,
                                                 final WebRequest request) {
@@ -78,8 +81,7 @@ public class GlobalExceptionHandler{
         PresenterNotFoundException.class,
         FormTypeNotFoundException.class,
         DataObjectTypeNotFoundException.class,
-        StatementNotFoundException.class,
-        PresenterTypeNotFoundException.class
+        StatementNotFoundException.class
     })
     @ResponseStatus(HttpStatus.NOT_FOUND)
     @ResponseBody
