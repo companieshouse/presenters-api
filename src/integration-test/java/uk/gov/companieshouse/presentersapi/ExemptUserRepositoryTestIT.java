@@ -58,18 +58,24 @@ class ExemptUserRepositoryTestIT {
         String exemptUserTestEmail = savedExemptUsers.getFirst().getEmail();
         Optional<ExemptUserDao> exemptUser = repository.findByEmail(exemptUserTestEmail);
 
-        assertThat(exemptUser).isNotNull();
-        assertThat(exemptUser.isPresent()).isTrue();
-        assertThat(exemptUser.get().getEmail()).isEqualTo(exemptUserTestEmail);
+        assertThat(exemptUser)
+                .isNotNull()
+                .isPresent()
+                .get()
+                .extracting(ExemptUserDao::getEmail)
+                .isEqualTo(exemptUserTestEmail);
     }
 
     @Test
     void getsExemptUserById() {
         String objectId = savedExemptUsers.getFirst().getId();
         Optional<ExemptUserDao> exemptUser = repository.findById(objectId);
-        assertThat(exemptUser).isNotNull();
-        assertThat(exemptUser.isPresent()).isTrue();
-        assertThat(exemptUser.get().getId()).isEqualTo(objectId);
+        assertThat(exemptUser)
+                .isNotNull()
+                .isPresent()
+                .get()
+                .extracting(ExemptUserDao::getId)
+                .isEqualTo(objectId);
     }
 
     @Test
