@@ -23,6 +23,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
     private static final String VALIDATION_PATH = "%s/validation".formatted(BASE_PATH);
     private static final String PRESENTER_TYPES_PATH = "%s/presenter-types".formatted(BASE_PATH);
     private static final String PRESENTER_DETAILS_PATH = "%s/presenter-details".formatted(BASE_PATH);
+    private static final String EXEMPT_USER_PATH = "%s/exempt-user".formatted(BASE_PATH);
 
     private final Logger logger;
 
@@ -46,7 +47,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
 
     private void addInternalUserInterceptor(final @NonNull InterceptorRegistry registry) {
         registry.addInterceptor(internalAppUserInterceptor())
-                .addPathPatterns(VALIDATION_PATH)
+                .addPathPatterns(VALIDATION_PATH, EXEMPT_USER_PATH)
                 .order(1);
     }
 
