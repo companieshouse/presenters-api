@@ -11,12 +11,12 @@ import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactor
 
 @RestController
 @ConditionalOnProperty(prefix = "feature", name = "endpoints-enabled", havingValue = "true")
-public class ExemptUsersControllerImpl implements ExemptUserRequestApi {
+public class ExemptUserControllerImpl implements ExemptUserRequestApi {
 
     private final PluggableResponseEntityFactory responseEntityFactory;
     private final ExemptUserService exemptUserService;
 
-    public ExemptUsersControllerImpl(final PluggableResponseEntityFactory responseEntityFactory,
+    public ExemptUserControllerImpl(final PluggableResponseEntityFactory responseEntityFactory,
                                      final ExemptUserService exemptUserService) {
         this.responseEntityFactory = responseEntityFactory;
         this.exemptUserService = exemptUserService;

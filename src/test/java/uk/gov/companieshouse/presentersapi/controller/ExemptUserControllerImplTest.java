@@ -18,19 +18,19 @@ import uk.gov.companieshouse.service.ServiceResult;
 import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactory;
 
 @ExtendWith(MockitoExtension.class)
-class ExemptUsersControllerImplTest {
+class ExemptUserControllerImplTest {
 
     @Mock
     private ExemptUserService exemptUserService;
 
-    private ExemptUsersControllerImpl controller;
+    private ExemptUserControllerImpl controller;
 
     private final PluggableResponseEntityFactory responseEntityFactory =
         new ResponseEntityFactoryConfig().createResponseFactory();
 
     @BeforeEach
     void setUp() {
-        controller = new ExemptUsersControllerImpl(responseEntityFactory, exemptUserService);
+        controller = new ExemptUserControllerImpl(responseEntityFactory, exemptUserService);
     }
 
     @Test

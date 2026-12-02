@@ -48,7 +48,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
     private void addInternalUserInterceptor(final @NonNull InterceptorRegistry registry) {
         registry.addInterceptor(internalAppUserInterceptor())
                 .addPathPatterns(VALIDATION_PATH, EXEMPT_USER_PATH)
-                .order(2);
+                .order(1);
     }
 
     private void addTokenPermissionsInterceptor(final @NonNull InterceptorRegistry registry) {

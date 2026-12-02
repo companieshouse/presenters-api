@@ -102,6 +102,7 @@ public class ExemptUserServiceImpl implements ExemptUserService {
                     EXISTENCE_CHECK_DATA_ACCESS_MESSAGE, exception);
         }
     }
+
     private Exempt mapExemptUserDaoToExempt(final ExemptUserDao exemptUserDao) {
         final var exempt = new Exempt();
         exempt.setEmail(exemptUserDao.getEmail());
