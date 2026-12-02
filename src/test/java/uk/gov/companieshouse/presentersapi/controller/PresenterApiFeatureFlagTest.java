@@ -72,7 +72,7 @@ class PresenterApiFeatureFlagTest {
             assertThat(context.getBeansOfType(PresenterDetailsControllerImpl.class).size(), is(1));
             assertThat(context.getBeansOfType(PresenterTypesControllerImpl.class).size(), is(1));
             assertThat(context.getBeansOfType(PresenterValidationControllerImpl.class).size(), is(1));
-            assertThat(context.getBeansOfType(ExemptUsersControllerImpl.class).size(), is(1));
+            assertThat(context.getBeansOfType(ExemptUserControllerImpl.class).size(), is(1));
 
             final var handlerMapping = context.getBean(RequestMappingHandlerMapping.class);
             final var paths = handlerMapping.getHandlerMethods().keySet().stream()
@@ -97,7 +97,7 @@ class PresenterApiFeatureFlagTest {
             assertThat(context.getBeansOfType(PresenterDetailsControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterTypesControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterValidationControllerImpl.class).isEmpty(), is(true));
-            assertThat(context.getBeansOfType(ExemptUsersControllerImpl.class).isEmpty(), is(true));
+            assertThat(context.getBeansOfType(ExemptUserControllerImpl.class).isEmpty(), is(true));
 
             final var mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
             mockMvc.perform(get("/presenters/presenter-details")).andExpect(status().isNotFound());
@@ -115,7 +115,7 @@ class PresenterApiFeatureFlagTest {
             assertThat(context.getBeansOfType(PresenterDetailsControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterTypesControllerImpl.class).isEmpty(), is(true));
             assertThat(context.getBeansOfType(PresenterValidationControllerImpl.class).isEmpty(), is(true));
-            assertThat(context.getBeansOfType(ExemptUsersControllerImpl.class).isEmpty(), is(true));
+            assertThat(context.getBeansOfType(ExemptUserControllerImpl.class).isEmpty(), is(true));
         });
     }
 
@@ -138,7 +138,7 @@ class PresenterApiFeatureFlagTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import({PresenterDetailsControllerImpl.class, PresenterTypesControllerImpl.class,
-        PresenterValidationControllerImpl.class, ExemptUsersControllerImpl.class,
+        PresenterValidationControllerImpl.class, ExemptUserControllerImpl.class,
         ResponseEntityFactoryConfig.class, FormTypeGuard.class})
     static class ControllerConfiguration {
     }
