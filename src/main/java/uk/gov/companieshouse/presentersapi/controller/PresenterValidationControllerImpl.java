@@ -15,6 +15,19 @@ import uk.gov.companieshouse.service.ServiceResult;
 import uk.gov.companieshouse.service.rest.response.ChResponseBody;
 import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactory;
 
+/**
+ * REST controller for evaluating presenter business rules against submitted form details.
+ *
+ * <p>Request fields are checked by guards before the business-rule check is performed, delegated to {@link PresenterValidationService}. Guard errors are
+ * combined into one response; otherwise, the service result is mapped to an HTTP response.
+ *
+ * <p>HTTP status semantics:
+ * <ul>
+ *     <li>{@code 200}: presenter details are recognised, complete and pass business rules.</li>
+ *     <li>{@code 422}: presenter details are recognised and complete but fail business rules.</li>
+ *     <li>{@code 400}: presenter details are not recognised, incomplete or duplicated.</li>
+ * </ul>
+ */
 @RestController
 @ConditionalOnProperty(prefix = "feature", name = "endpoints-enabled", havingValue = "true")
 public class PresenterValidationControllerImpl implements PresenterValidationRequestApi {
@@ -30,6 +43,13 @@ public class PresenterValidationControllerImpl implements PresenterValidationReq
         this.formTypeGuard = formTypeGuard;
     }
 
+    /**
+     * Guards the form type, statement identifiers and data object types in the request, then evaluates the
+     * presenter business rules.
+     *
+     * @param validationRequest request containing the form type, statement identifiers and data object types
+     * @return an HTTP response containing the business-rule result or the combined request-guard errors
+     */
     @Override
     public ResponseEntity<ChResponseBody<ValidationResponse>> validatePresenterDetails(@Valid final ValidationRequest validationRequest) {
 

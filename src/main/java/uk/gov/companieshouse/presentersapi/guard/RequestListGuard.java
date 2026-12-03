@@ -11,9 +11,9 @@ import uk.gov.companieshouse.presentersapi.error.RequestBodyErrors;
 import uk.gov.companieshouse.presentersapi.model.domain.PresenterStatements;
 
 /**
- * Resolves the statement and data object type lists of a validation request into enum constants, without
- * throwing. Each list yields its resolved value or one error identifying distinct rejected values, following the rules in
- * {@link Guards#codeList}.
+ * Guards statement and data object type lists from a request by resolving their codes to enum constants.
+ * Each list yields its resolved value or one error for a missing list, unrecognised codes or duplicate values,
+ * following the rules in {@link Guards#codeList}.
  */
 public final class RequestListGuard {
 
@@ -21,8 +21,8 @@ public final class RequestListGuard {
     }
 
     /**
-     * @param statementIds the statement codes from the request, may be null
-     * @return the statements grouped by category when valid, otherwise the statement list error
+     * @param statementIds statement codes from the request, may be null
+     * @return the statements grouped by category when the guard passes, or the statement-list guard error
      */
     public static Guarded<PresenterStatements> guardStatements(final List<String> statementIds) {
         return Guards.<Enum<?>>codeList(statementIds, RequestListGuard::findStatement,
@@ -33,8 +33,8 @@ public final class RequestListGuard {
     }
 
     /**
-     * @param dataTypes the data object type codes from the request, may be null
-     * @return the data object types when valid, otherwise the data object type list error
+     * @param dataTypes data object type codes from the request, may be null
+     * @return the data object types when the guard passes, or the data-object-type-list guard error
      */
     public static Guarded<EnumSet<DataObjectType>> guardDataObjectTypes(final List<String> dataTypes) {
         return Guards.<DataObjectType>codeList(dataTypes, DataObjectType::find,

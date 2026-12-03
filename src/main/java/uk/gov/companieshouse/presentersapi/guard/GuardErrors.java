@@ -4,8 +4,8 @@ import java.util.Map;
 import uk.gov.companieshouse.service.rest.err.Err;
 
 /**
- * Builds guard {@link Err}s, so that wording, structure and rejected-value handling stay
- * consistent. Call-site-specific messages belong in thin wrappers around this class.
+ * Builds request-guard {@link Err}s so wording, structure and rejected-value handling stay consistent.
+ * Call-site-specific messages belong in thin wrappers around this class.
  */
 public final class GuardErrors {
 
@@ -14,8 +14,8 @@ public final class GuardErrors {
 
     /**
      * @param location where the field is in the request
-     * @param field    the name of the invalid field
-     * @param message  why the field is not valid
+     * @param field    the name of the field that failed its guard
+     * @param message  why the field did not pass its guard
      * @return a guard error with no error values
      */
     public static Err invalid(final ErrorLocation location, final String field, final String message) {
@@ -24,8 +24,8 @@ public final class GuardErrors {
 
     /**
      * @param location    where the field is in the request
-     * @param field       the name of the invalid field
-     * @param message     why the field is not valid
+     * @param field       the name of the field that failed its guard
+     * @param message     why the field did not pass its guard
      * @param errorValues extra values to report, such as the rejected value
      * @return a guard error carrying the error values
      */

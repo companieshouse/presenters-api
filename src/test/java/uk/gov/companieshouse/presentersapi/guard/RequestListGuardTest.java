@@ -40,7 +40,7 @@ class RequestListGuardTest {
     void shouldGroupStatementsByCategoryWhenAllStatementsValid() {
         final var result = RequestListGuard.guardStatements(List.of(VERIFICATION, DELIVERY, ASSOCIATION));
 
-        assertThat(result.isValid(), is(true));
+        assertThat(result.hasPassed(), is(true));
         assertThat(result.value(), is(new PresenterStatements(
             EnumSet.of(AssociationStatementType.ACSP_STATEMENT),
             EnumSet.of(DeliveryStatementType.DELIVERY_ON_BEHALF_OF_FIRM),
@@ -123,7 +123,7 @@ class RequestListGuardTest {
     void shouldResolveDataObjectTypesWhenAllValid() {
         final var result = RequestListGuard.guardDataObjectTypes(List.of(DATA_TYPE, OTHER_DATA_TYPE));
 
-        assertThat(result.isValid(), is(true));
+        assertThat(result.hasPassed(), is(true));
         assertThat(result.value(), is(EnumSet.of(DataObjectType.values()[0], DataObjectType.values()[1])));
     }
 

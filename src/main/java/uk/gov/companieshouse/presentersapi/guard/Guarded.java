@@ -9,9 +9,9 @@ import uk.gov.companieshouse.service.rest.err.Err;
 import uk.gov.companieshouse.service.rest.err.Errors;
 
 /**
- * The outcome of guarding one input: either a value, or the non-empty list of {@link Err}s explaining why it is
- * not valid. Immutable. Guard rules return this instead of throwing, so services can run every check, collect
- * all the problems with {@link #combinedErrors(Guarded[])} and return one {@link ServiceResult}.
+ * The outcome of guarding one input: either a value, or the non-empty list of {@link Err}s explaining why the
+ * guard failed. Immutable. Guard rules return this so callers can run every check, collect all the problems with
+ * {@link #combinedErrors(Guarded[])} and return one {@link ServiceResult}.
  *
  * @param <T> the type of the guarded value
  */
@@ -28,28 +28,28 @@ public final class Guarded<T> {
     /**
      * @param value the guarded, non-null value
      * @param <T>   the type of the value
-     * @return a valid result holding the value
+     * @return a guard result holding the value
      */
-    public static <T> Guarded<T> valid(final T value) {
+    public static <T> Guarded<T> passed(final T value) {
         return new Guarded<>(Objects.requireNonNull(value), List.of());
     }
 
     /**
-     * @param error the non-null reason the input is not valid
+     * @param error the non-null reason the guard failed
      * @param <T>   the type of the value that was expected
-     * @return an invalid result holding the error
+     * @return a guard result holding the error
      */
-    public static <T> Guarded<T> invalid(final Err error) {
+    public static <T> Guarded<T> failed(final Err error) {
         return new Guarded<>(null, List.of(Objects.requireNonNull(error)));
     }
 
     /**
-     * @param errors the non-empty reasons the input is not valid
+     * @param errors the non-empty reasons the guard failed
      * @param <T>    the type of the value that was expected
-     * @return an invalid result holding a copy of the errors
+     * @return a guard result holding a copy of the errors
      * @throws IllegalArgumentException if errors is empty
      */
-    public static <T> Guarded<T> invalid(final List<Err> errors) {
+    public static <T> Guarded<T> failed(final List<Err> errors) {
         if (errors.isEmpty()) {
             throw new IllegalArgumentException("An invalid result needs at least one error");
         }
@@ -57,8 +57,8 @@ public final class Guarded<T> {
     }
 
     /**
-     * @param results the results to combine, in order
-     * @return all the errors of the invalid results, in order; has no errors when every result is valid
+     * @param results the guard results to combine, in order
+     * @return all errors from failed guard results, in order; empty when every guard passes
      */
     public static Errors combinedErrors(final Guarded<?>... results) {
         final var combined = new Errors();
@@ -69,53 +69,61 @@ public final class Guarded<T> {
     }
 
     /**
-     * @return true when the input was valid
+     * @return true when the guard passed
      */
-    public boolean isValid() {
+    public boolean hasPassed() {
         return errors.isEmpty();
     }
 
     /**
+     * @return true when the guard failed
+     */
+    public boolean hasFailed() {
+        return !hasPassed();
+    }
+
+    /**
      * @return the guarded value
-     * @throws IllegalStateException if this result is not valid
+     * @throws IllegalStateException if the guard failed
      */
     public T value() {
-        if (!isValid()) {
+        if (hasFailed()) {
             throw new IllegalStateException("No value: guard failed with " + errors);
         }
         return value;
     }
 
     /**
-     * @return an unmodifiable list of errors, empty when valid
+     * @return an unmodifiable list of guard errors, empty when the guard passed
      */
     public List<Err> errors() {
         return errors;
     }
 
     /**
-     * @param mapper converts a valid value; not called when invalid
+     * @param mapper converts a value when the guard passed; not called when the guard failed
      * @param <R>    the type of the converted value
-     * @return a valid result holding the converted value, or this result's errors unchanged
+     * @return a successful guard result holding the converted value, or this result's errors unchanged
      */
     public <R> Guarded<R> map(final Function<? super T, ? extends R> mapper) {
-        return isValid() ? valid(mapper.apply(value)) : new Guarded<>(null, errors);
+        return hasPassed() ? passed(mapper.apply(value)) : new Guarded<>(null, errors);
     }
 
     /**
-     * @param mapper applies a further rule to a valid value; not called when invalid
+     * @param mapper applies a further guard to the value when this guard passed; not called when this guard failed
      * @param <R>    the type of the further result
-     * @return the result of the further rule, or this result's errors unchanged
+     * @return the result of the further guard, or this result's errors unchanged
      */
     public <R> Guarded<R> flatMap(final Function<? super T, Guarded<R>> mapper) {
-        return isValid() ? mapper.apply(value) : new Guarded<>(null, errors);
+        return hasPassed() ? mapper.apply(value) : new Guarded<>(null, errors);
     }
 
     /**
-     * @return a found result holding the value when valid, otherwise an invalid result holding all the errors
+     * @return a found result holding the value when the guard passed, otherwise an invalid result holding all
+     *     guard errors
      */
     public ServiceResult<T> toServiceResult() {
-        if (isValid()) {
+        if (hasPassed()) {
             return ServiceResult.found(value);
         }
         return ServiceResult.invalid(combinedErrors(this));
@@ -133,6 +141,6 @@ public final class Guarded<T> {
 
     @Override
     public String toString() {
-        return isValid() ? "Valid[%s]".formatted(value) : "Invalid%s".formatted(errors);
+        return hasPassed() ? "Passed[%s]".formatted(value) : "Failed%s".formatted(errors);
     }
 }
