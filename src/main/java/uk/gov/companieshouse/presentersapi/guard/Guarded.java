@@ -51,7 +51,7 @@ public final class Guarded<T> {
      */
     public static <T> Guarded<T> failed(final List<Err> errors) {
         if (errors.isEmpty()) {
-            throw new IllegalArgumentException("An invalid result needs at least one error");
+            throw new IllegalArgumentException("A failed guard needs at least one error");
         }
         return new Guarded<>(null, List.copyOf(errors));
     }
