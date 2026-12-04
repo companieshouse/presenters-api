@@ -57,7 +57,7 @@ public class PresenterTypesServiceImpl implements PresenterTypesService {
         Errors errors = new Errors();
 
         final var formTypeEnum = formTypeGuard.fromQuery(formType);
-        if (!formTypeEnum.isValid()) {
+        if (formTypeEnum.hasFailed()) {
             return ServiceResult.invalid(Guarded.combinedErrors(formTypeEnum));
         }
         final var presenterTypes = EnumSet.copyOf(

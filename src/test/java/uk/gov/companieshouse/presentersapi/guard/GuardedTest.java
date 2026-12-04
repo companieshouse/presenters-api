@@ -17,45 +17,47 @@ class GuardedTest {
     private static final Err SECOND = GuardErrors.invalid(ErrorLocation.BODY, "second", "Second is invalid");
 
     @Test
-    void shouldHoldValueAndNoErrorsWhenValid() {
-        final var result = Guarded.valid("value");
+    void shouldHoldValueAndNoErrorsWhenGuardPasses() {
+        final var result = Guarded.passed("value");
 
-        assertThat(result.isValid(), is(true));
+        assertThat(result.hasPassed(), is(true));
+        assertThat(result.hasFailed(), is(false));
         assertThat(result.value(), is("value"));
         assertThat(result.errors(), is(List.of()));
     }
 
     @Test
-    void shouldHoldErrorsAndRefuseValueWhenInvalid() {
-        final var result = Guarded.<String>invalid(FIRST);
+    void shouldHoldErrorsAndRefuseValueWhenGuardFails() {
+        final var result = Guarded.<String>failed(FIRST);
 
-        assertThat(result.isValid(), is(false));
+        assertThat(result.hasPassed(), is(false));
+        assertThat(result.hasFailed(), is(true));
         assertThat(result.errors(), is(List.of(FIRST)));
         final var exception = assertThrows(IllegalStateException.class, result::value);
         assertThat(exception.getMessage().startsWith("No value"), is(true));
     }
 
     @Test
-    void shouldRejectEmptyErrorListWhenCreatingInvalid() {
+    void shouldRejectEmptyErrorListWhenCreatingFailedGuard() {
         final var emptyErrors = List.<Err>of();
 
-        assertThrows(IllegalArgumentException.class, () -> Guarded.invalid(emptyErrors));
+        assertThrows(IllegalArgumentException.class, () -> Guarded.failed(emptyErrors));
     }
 
     @Test
-    void shouldRejectNullValueWhenCreatingValid() {
-        assertThrows(NullPointerException.class, () -> Guarded.valid(null));
+    void shouldRejectNullValueWhenCreatingPassedGuard() {
+        assertThrows(NullPointerException.class, () -> Guarded.passed(null));
     }
 
     @Test
-    void shouldRejectNullErrorWhenCreatingInvalid() {
-        assertThrows(NullPointerException.class, () -> Guarded.invalid((Err) null));
+    void shouldRejectNullErrorWhenCreatingFailedGuard() {
+        assertThrows(NullPointerException.class, () -> Guarded.failed((Err) null));
     }
 
     @Test
-    void shouldCopyAndProtectErrorsWhenCreatingInvalidFromList() {
+    void shouldCopyAndProtectErrorsWhenCreatingFailedGuardFromList() {
         final var errors = new ArrayList<>(List.of(FIRST, SECOND));
-        final var result = Guarded.<String>invalid(errors);
+        final var result = Guarded.<String>failed(errors);
         errors.clear();
         final var returnedErrors = result.errors();
 
@@ -64,13 +66,13 @@ class GuardedTest {
     }
 
     @Test
-    void shouldConvertValueWhenMappingValidResult() {
-        assertThat(Guarded.valid(2).map(number -> number * 3), is(Guarded.valid(6)));
+    void shouldConvertValueWhenMappingPassedGuard() {
+        assertThat(Guarded.passed(2).map(number -> number * 3), is(Guarded.passed(6)));
     }
 
     @Test
-    void shouldKeepErrorsAndSkipMapperWhenMappingInvalidResult() {
-        final var result = Guarded.<Integer>invalid(FIRST).map(number -> {
+    void shouldKeepErrorsAndSkipMapperWhenMappingFailedGuard() {
+        final var result = Guarded.<Integer>failed(FIRST).map(number -> {
             throw new AssertionError("mapper must not run");
         });
 
@@ -78,15 +80,15 @@ class GuardedTest {
     }
 
     @Test
-    void shouldApplyFurtherRuleWhenFlatMappingValidResult() {
-        final var result = Guarded.valid("x").flatMap(value -> Guarded.<String>invalid(SECOND));
+    void shouldApplyFurtherRuleWhenFlatMappingPassedGuard() {
+        final var result = Guarded.passed("x").flatMap(value -> Guarded.<String>failed(SECOND));
 
         assertThat(result.errors(), is(List.of(SECOND)));
     }
 
     @Test
-    void shouldKeepFirstErrorsAndSkipRuleWhenFlatMappingInvalidResult() {
-        final var result = Guarded.<String>invalid(FIRST).flatMap(value -> {
+    void shouldKeepFirstErrorsAndSkipRuleWhenFlatMappingFailedGuard() {
+        final var result = Guarded.<String>failed(FIRST).flatMap(value -> {
             throw new AssertionError("rule must not run");
         });
 
@@ -94,9 +96,9 @@ class GuardedTest {
     }
 
     @Test
-    void shouldCollectErrorsOfInvalidResultsInOrderWhenCombining() {
+    void shouldCollectErrorsOfFailedGuardsInOrderWhenCombining() {
         final var errors = Guarded.combinedErrors(
-            Guarded.<String>invalid(FIRST), Guarded.valid("ok"), Guarded.<String>invalid(SECOND));
+            Guarded.<String>failed(FIRST), Guarded.passed("ok"), Guarded.<String>failed(SECOND));
 
         assertThat(errors.size(), is(2));
         assertThat(errors.containsError(FIRST), is(true));
@@ -104,8 +106,8 @@ class GuardedTest {
     }
 
     @Test
-    void shouldHaveNoErrorsWhenCombiningOnlyValidResults() {
-        assertThat(Guarded.combinedErrors(Guarded.valid("a"), Guarded.valid("b")).hasErrors(), is(false));
+    void shouldHaveNoErrorsWhenCombiningOnlyPassedGuards() {
+        assertThat(Guarded.combinedErrors(Guarded.passed("a"), Guarded.passed("b")).hasErrors(), is(false));
     }
 
     @Test
@@ -114,16 +116,16 @@ class GuardedTest {
     }
 
     @Test
-    void shouldReturnFoundResultWhenConvertingValidResult() {
-        final var serviceResult = Guarded.valid("value").toServiceResult();
+    void shouldReturnFoundResultWhenConvertingPassedGuard() {
+        final var serviceResult = Guarded.passed("value").toServiceResult();
 
         assertThat(serviceResult.getStatus(), is(ServiceResultStatus.FOUND));
         assertThat(serviceResult.getData(), is("value"));
     }
 
     @Test
-    void shouldReturnValidationErrorResultWhenConvertingInvalidResult() {
-        final var serviceResult = Guarded.<String>invalid(List.of(FIRST, SECOND)).toServiceResult();
+    void shouldReturnValidationErrorResultWhenConvertingFailedGuard() {
+        final var serviceResult = Guarded.<String>failed(List.of(FIRST, SECOND)).toServiceResult();
 
         assertThat(serviceResult.getStatus(), is(ServiceResultStatus.VALIDATION_ERROR));
         assertThat(serviceResult.getErrors().size(), is(2));
@@ -138,8 +140,8 @@ class GuardedTest {
     }
 
     @Test
-    void shouldDescribeValidAndInvalidResults() {
-        assertThat(Guarded.valid("value").toString(), is("Valid[value]"));
-        assertThat(Guarded.<String>invalid(FIRST).toString(), is("Invalid" + List.of(FIRST)));
+    void shouldDescribePassedAndFailedGuards() {
+        assertThat(Guarded.passed("value").toString(), is("Passed[value]"));
+        assertThat(Guarded.<String>failed(FIRST).toString(), is("Failed" + List.of(FIRST)));
     }
 }

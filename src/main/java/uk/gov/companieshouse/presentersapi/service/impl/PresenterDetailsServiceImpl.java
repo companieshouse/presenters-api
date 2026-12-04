@@ -73,7 +73,7 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
                                                                final String presenterType) {
 
         final var formTypeEnum = formTypeGuard.fromQuery(formType);
-        if (!formTypeEnum.isValid()) {
+        if (formTypeEnum.hasFailed()) {
             return ServiceResult.invalid(Guarded.combinedErrors(formTypeEnum));
         }
         final var presenterTypesForForm = presenterTypeMatrixService.presenterTypesAllowedFor(formTypeEnum.value());

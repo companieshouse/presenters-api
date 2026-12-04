@@ -37,7 +37,7 @@ class GuardsTest {
     @ParameterizedTest
     @EnumSource(FormType.class)
     void shouldResolveConstantWhenCodeIsKnown(final FormType formType) {
-        assertThat(formType(formType.code()), is(Guarded.valid(formType)));
+        assertThat(formType(formType.code()), is(Guarded.passed(formType)));
     }
 
     @Test
