@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 
 import org.junit.jupiter.api.Test;
+import uk.gov.companieshouse.presentersapi.testutils.MockExemptUserRepository;
 import uk.gov.companieshouse.presentersapi.data.ReferenceBiMapSummaryLogger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +29,7 @@ import uk.gov.companieshouse.presentersapi.data.enums.VerificationStatementType;
  * Verifies the generated BiMap beans are created by @ConfigurationPropertiesScan and populated
  * from the reference data YAML files imported via spring.config.import.
  */
+@MockExemptUserRepository
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class BiMapBeansIT {
 
