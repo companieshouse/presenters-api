@@ -35,7 +35,6 @@ All forms have been collected into groups that have the same presenter requireme
 | individual-delivery | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | multi-delivery | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | acsp-only | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| verified-individual-delivery | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | self-delivery | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
 | incorporation | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
 | officer-only | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

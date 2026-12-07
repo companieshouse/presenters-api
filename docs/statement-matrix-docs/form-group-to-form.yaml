@@ -31,12 +31,13 @@ firm-delivery:
   - AP04c
   - AR01
   - AR01c
+  - ARTICLES
+  - Accounts
   - CC01
   - CC02
   - CC03
   - CC04
   - CC05
-  - CC06
   - CH01
   - CH01c
   - CH02
@@ -63,6 +64,7 @@ firm-delivery:
   - EE NM02
   - EE TM01
   - EM01
+  - Ex.Res
   - EX01
   - IC01
   - IC02
@@ -156,6 +158,7 @@ firm-delivery:
   - OS NM01
   - OS TN01
   - OS VS01
+  - PARENT_ACC
   - PSC01
   - PSC01(ZG)
   - PSC01c
@@ -208,19 +211,24 @@ firm-delivery:
   - SH14
   - SH15
   - SH17
+  - SH19
+  - SH50
+  - SLP PSC01 secure
+  - SLP PSC04 secure
+  - SLP PSC07 secure
+  - SQP PSC01 secure
+  - SQP PSC04 secure
+  - SQP PSC07 secure
+  - SQP1 secure
   - TM01
   - TM01c
   - TM02
   - TM02c
   - VT01
-  - WU03
-  - WU03(Scot)
   - EW01
   - EW02
   - EW03
 wu-sub-forms:
-  - WU02
-  - WU02(Scot)
   - WU05
   - WU06
   - WU08
@@ -497,16 +505,8 @@ individual-delivery:
   - AM10(Scot)
   - AM11
   - AM11(Scot)
-  - AM12
-  - AM12(Scot)
-  - AM13
-  - AM13(Scot)
-  - AM14
-  - AM14(Scot)
   - AM15
   - AM15(Scot)
-  - AM16
-  - AM16(Scot)
   - AM17
   - AM17(Scot)
   - AM18
@@ -542,6 +542,12 @@ individual-delivery:
   - IE02
   - IE02(NI)
   - IE02(Scot)
+  - IE04
+  - IE04(NI)
+  - IE04(Scot)
+  - IE05
+  - IE05(NI)
+  - IE05(Scot)
   - LIQ01
   - LIQ02
   - LIQ03
@@ -574,20 +580,29 @@ individual-delivery:
   - REC1
   - REC1(Scot)
   - REC2
-  - REC3
-  - REC3(Scot)
   - REC4
   - RM01
   - RM01(Scot)
   - RR04
   - RT01
+  - SH16
+  - SQP3
+  - TM03
+  - VS01
+  - VS01(ZG)
+  - WU03
+  - WU03(Scot)
   - WU04
   - WU07
+  - WU15
+  - WU15(Scot)
+  - Extractives Report
 unmarked:
   - "984"
   - 413(1)(NI)
   - 413(2)(NI)
   - 413(NI)
+  - 413-1(NI)
   - 429(4)
   - 429dec
   - 463(NI)
@@ -616,7 +631,6 @@ unmarked:
   - ELRES S369(4)
   - ELRES S386
   - ELRES S80A
-  - Ex.Res
   - F10.2
   - F14
   - F2.18
@@ -631,10 +645,6 @@ unmarked:
   - Form 1 (Scot)
   - GUARANTEE
   - GUARANTEE2
-  - IE04
-  - IE04(NI)
-  - IE05
-  - IE05(NI)
   - L131(NI)
   - L21(NI)
   - L22(NI)
@@ -648,8 +658,6 @@ unmarked:
   - LIQ JUDG F
   - LIQ JUDG F(NI)
   - LIQ MISC
-  - LIQ MISC OC
-  - LIQ MISC OC(NI)
   - LIQ MISC RES
   - LIQ MISC(NI)
   - LIQ MISCRES(NI)
@@ -668,10 +676,6 @@ unmarked:
   - LRESM(NI)
   - LRESSP
   - MA
-  - MT03
-  - MT05
-  - MT06
-  - MT08
   - RECSOA(Scot)
   - RESOLUTION
   - RP02A
@@ -684,22 +688,10 @@ unmarked:
   - RP04 SH01
   - RP06
   - RP07
-  - SH16
   - SH18
-  - SH19
   - SH20
   - SH30
-  - SH50
-  - SLP PSC01 secure
-  - SLP PSC04 secure
-  - SLP PSC07 secure
   - SP RP04
-  - SQP PSC01 secure
-  - SQP PSC04 secure
-  - SQP PSC07 secure
-  - SQP1 secure
-  - SQP3
-  - TM03
   - VAM1
   - VAM1(Scot)
   - VAM2
@@ -716,30 +708,19 @@ unmarked:
   - VAM7(Scot)
   - VAM8(Scot)
   - VAMC
-  - VAMC(Scot)
   - VL1
-  - WU13
-  - WU14
-  - WU15
-  - WU15(Scot)
-  - WU16(Scot)
-  - WU17(Scot)
-  - WU18(Scot)
   - LL RP01
   - OS AD01
   - OS NE01
   - OS NM02
   - RP01
+  - WU12
   - 980(1)
   - 980dec
   - EH01
   - EH02
   - EH03
   - LRSEX
-  - OE01 prot
-  - OE02 prot
-  - OE03 prot
-  - Extractives Report
 exempt-form:
   - "12.1"
   - 2(Scot)
@@ -760,19 +741,28 @@ exempt-form:
   - "4.35"
   - 4.41(NI)
   - "4.69"
+  - AM12
+  - AM12(Scot)
+  - AM13
+  - AM13(Scot)
+  - AM14
+  - AM14(Scot)
+  - AM16
+  - AM16(Scot)
   - AM24
   - AM24(Scot)
   - AM25
   - AM25(Scot)
   - Apply for an extension
+  - CC06
   - COCOMP
   - CVA2
   - CVA2(Scot)
   - IE03
   - IE03(NI)
   - IE03(Scot)
-  - IE04(Scot)
-  - IE05(Scot)
+  - LIQ MISC OC
+  - LIQ MISC OC(NI)
   - LIQ04
   - LIQ04(Scot)
   - LIQ05
@@ -791,13 +781,22 @@ exempt-form:
   - OC/RESCIND
   - Object to strike off
   - Promise to file (PTFs)
+  - REC3
+  - REC3(Scot)
   - RR08
   - SA01
   - VAC
   - VAC(Scot)
+  - VAMC(Scot)
   - WU01
   - WU01(Scot)
-  - WU12
+  - WU02
+  - WU02(Scot)
+  - WU13
+  - WU14
+  - WU16(Scot)
+  - WU17(Scot)
+  - WU18(Scot)
   - ACSP03
 self-delivery:
   - DS01
@@ -812,8 +811,11 @@ incorporation:
   - LL IN01(ZG)
   - LL IN01c
   - OE01
+  - OE01 prot
   - OE02
+  - OE02 prot
   - OE03
+  - OE03 prot
 acsp-only:
   - LP5
   - LP5(S)
@@ -823,7 +825,11 @@ acsp-only:
   - LP8
   - MT01
   - MT02
+  - MT03
   - MT04
+  - MT05
+  - MT06
+  - MT08
   - MT09
   - SLP CS01
   - SLP PSC01
@@ -850,9 +856,7 @@ acsp-only:
   - OEVF01
   - ACSP02
   - ACSP04
+  - ACSP Verification service
 rec-five:
   - REC5
   - REC5(Scot)
-verified-individual-delivery:
-  - VS01
-  - VS01(ZG)

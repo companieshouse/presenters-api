@@ -9,8 +9,6 @@ self-delivery:
   - delivery-on-behalf-of-individual
 officer-only:
   - delivery-on-behalf-of-firm
-verified-individual-delivery:
-  - delivery-on-behalf-of-individual
 incorporation:
   - delivery-on-behalf-of-individual
 rec-five:

@@ -25,9 +25,6 @@ self-delivery:
   - individual-filing-for-self
 officer-only:
   - officer-employee
-verified-individual-delivery:
-  - individual-filing-for-self
-  - individual-representing
 incorporation:
   - acsp
   - individual-filing-for-self
