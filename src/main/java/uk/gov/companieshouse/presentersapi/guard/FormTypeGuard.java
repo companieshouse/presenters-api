@@ -9,8 +9,8 @@ import uk.gov.companieshouse.presentersapi.error.RequestParamErrors;
 import uk.gov.companieshouse.service.rest.err.Err;
 
 /**
- * Resolves a required, supported form type code with errors at its request location. Body errors use JSONPath;
- * query errors use the query parameter name. Known form types without a group mapping remain valid.
+ * Guards a required, supported form type code and locates any resulting error in the request. Body errors use
+ * JSONPath; query errors use the query parameter name. Known form types without a group mapping pass the guard.
  */
 @Component
 public final class FormTypeGuard {
@@ -23,7 +23,8 @@ public final class FormTypeGuard {
 
     /**
      * @param code the form type code from the request body, may be null
-     * @return the recognised, supported form type or a request body error located at {@code $.form_type}
+     * @return the recognised, supported form type when the guard passes, or a request-body guard error located
+     *     at {@code $.form_type}
      */
     public Guarded<FormType> fromBody(final String code) {
         return Guards.requiredCode(code, FormType::find,
@@ -33,7 +34,8 @@ public final class FormTypeGuard {
 
     /**
      * @param code the form type code from a query parameter, may be null
-     * @return the recognised, supported form type or a query parameter error located at {@code form_type}
+     * @return the recognised, supported form type when the guard passes, or a query-parameter guard error
+     *     located at {@code form_type}
      */
     public Guarded<FormType> fromQuery(final String code) {
         return Guards.requiredCode(code, FormType::find,
@@ -45,8 +47,8 @@ public final class FormTypeGuard {
         final BiFunction<String, String, Err> unsupportedError) {
         final var formGroup = formGroupFormTypeBiMap.formGroupFor(formType);
         return switch (formGroup) {
-            case UNMARKED, EXEMPT_FORM -> Guarded.invalid(unsupportedError.apply(formType.code(), formGroup.code()));
-            case null, default -> Guarded.valid(formType);
+            case UNMARKED, EXEMPT_FORM -> Guarded.failed(unsupportedError.apply(formType.code(), formGroup.code()));
+            case null, default -> Guarded.passed(formType);
         };
     }
 }

@@ -20,6 +20,12 @@ import uk.gov.companieshouse.service.ServiceResult;
 import uk.gov.companieshouse.service.rest.err.Err;
 import uk.gov.companieshouse.service.rest.err.Errors;
 
+/**
+ * Evaluates whether a pre-guarded set of presenter details is permitted for a form.
+ *
+ * <p>Presenter type, data object type and statement type matrices are used together so that one presenter type
+ * must satisfy both the submitted data types and a complete valid statement combination.
+ */
 @Service
 public class PresenterValidationServiceImpl implements PresenterValidationService {
 
@@ -27,6 +33,13 @@ public class PresenterValidationServiceImpl implements PresenterValidationServic
     private final DataObjectTypeMatrixService dataObjectTypeMatrixService;
     private final StatementTypeMatrixService statementTypeMatrixService;
 
+    /**
+     * Creates the service with the matrices used to evaluate presenter types, data object types and statements.
+     *
+     * @param presenterTypeMatrixService resolves presenter types permitted for a form
+     * @param dataObjectTypeMatrixService resolves data object types permitted for a presenter type
+     * @param statementTypeMatrixService resolves valid statement combinations for a presenter type and form
+     */
     public PresenterValidationServiceImpl(final PresenterTypeMatrixService presenterTypeMatrixService,
         final DataObjectTypeMatrixService dataObjectTypeMatrixService,
         final StatementTypeMatrixService statementTypeMatrixService) {
@@ -35,16 +48,7 @@ public class PresenterValidationServiceImpl implements PresenterValidationServic
         this.statementTypeMatrixService = statementTypeMatrixService;
     }
 
-    /**
-     * Determines the {@code permittedPresenterTypes} for the form, then validates exact data and statement
-     * requirements, requiring the same permitted presenter to match both.
-     *
-     * @param validationRequest the request already checked by the controller's request guards
-     * @return a found result containing a VALID response when a presenter matches, or an unprocessable result
-     *     containing an error at {@code $.form_type} when {@code permittedPresenterTypes} is empty, at
-     *     {@code $.data_types} when no permitted presenter matches the data types, or at
-     *     {@code $.statement_ids} when no data-matching presenter matches the statements
-     */
+    /** {@inheritDoc} */
     @Override
     public ServiceResult<ValidationResponse> validatePresenterDetails(final ValidationRequest validationRequest) {
         final var formType = validatedFormType(validationRequest);
@@ -52,7 +56,7 @@ public class PresenterValidationServiceImpl implements PresenterValidationServic
         final var submittedStatements = RequestListGuard.guardStatements(validationRequest.getStatementIds()).value();
         final var permittedPresenterTypes = presenterTypeMatrixService.presenterTypesAllowedFor(formType);
 
-        if (permittedPresenterTypes.isEmpty()) { // defensive check, should not happen if pre-validation is applied
+        if (permittedPresenterTypes.isEmpty()) { // defensive check, should not happen if request guards have run
             return nonValidResult(RequestBodyErrors.FORM_TYPE_LOCATION,
                 "No candidate presenter type supports the supplied form type %s.".formatted(formType.code()));
         }
@@ -76,7 +80,7 @@ public class PresenterValidationServiceImpl implements PresenterValidationServic
     }
 
     /**
-     * Resolves the form type defensively if a caller bypasses request pre-validation.
+     * Resolves the form type defensively if a caller bypasses the request guards.
      *
      * @throws IllegalStateException if the supplied form type is not recognised
      */
