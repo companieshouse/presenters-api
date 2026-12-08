@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import uk.gov.companieshouse.presentersapi.testutils.MockExemptUserRepository;
 import uk.gov.companieshouse.api.presenters.model.ValidationRequest;
 import uk.gov.companieshouse.api.presenters.model.ValidationResponse;
 import uk.gov.companieshouse.presentersapi.service.PresenterValidationService;
@@ -14,6 +15,7 @@ import uk.gov.companieshouse.service.ServiceResult;
 import uk.gov.companieshouse.service.ServiceResultStatus;
 import uk.gov.companieshouse.service.rest.err.Err;
 
+@MockExemptUserRepository
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class PresenterValidationServiceImplIT {
 
