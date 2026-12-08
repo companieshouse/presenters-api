@@ -8,6 +8,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,11 +31,13 @@ class ExemptUserCacheTest {
     @Mock
     private Logger logger;
 
+    private static final Instant LOADED_AT = Instant.parse("2026-12-08T10:00:00Z");
+
     private ExemptUserCache cache;
 
     @BeforeEach
     void setUp() {
-        cache = new ExemptUserCache(repository, logger);
+        cache = new ExemptUserCache(repository, logger, Clock.fixed(LOADED_AT, ZoneOffset.UTC));
     }
 
     @Test
@@ -100,7 +105,8 @@ class ExemptUserCacheTest {
 
         assertThat("Previously loaded user should still be served",
                 cache.findByEmail("one@example.com"), is(Optional.of(user)));
-        verify(logger).error(contains("Failed to refresh exempt users"), eq(cause));
+        verify(logger).error(contains("Failed to refresh exempt users; continuing to use data loaded at "
+                + LOADED_AT), eq(cause));
     }
 
     @Test

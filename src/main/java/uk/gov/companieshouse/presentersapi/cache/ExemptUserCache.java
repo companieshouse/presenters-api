@@ -1,6 +1,7 @@
 package uk.gov.companieshouse.presentersapi.cache;
 
 import jakarta.annotation.PostConstruct;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,11 +29,14 @@ public class ExemptUserCache {
 
     private final ExemptUserRepository repository;
     private final Logger logger;
+    private final Clock clock;
     private final AtomicReference<Snapshot> snapshot = new AtomicReference<>();
 
-    public ExemptUserCache(final ExemptUserRepository repository, final Logger logger) {
+    public ExemptUserCache(final ExemptUserRepository repository, final Logger logger,
+                           final Clock clock) {
         this.repository = repository;
         this.logger = logger;
+        this.clock = clock;
     }
 
     @PostConstruct
@@ -71,7 +75,7 @@ public class ExemptUserCache {
                         new IllegalStateException("Duplicate exempt user email for id " + user.getId()));
             }
         }
-        snapshot.set(new Snapshot(Map.copyOf(byEmail), Map.copyOf(byId), Instant.now()));
+        snapshot.set(new Snapshot(Map.copyOf(byEmail), Map.copyOf(byId), clock.instant()));
         logger.info("Loaded " + byEmail.size() + " exempt users into memory");
     }
 }
