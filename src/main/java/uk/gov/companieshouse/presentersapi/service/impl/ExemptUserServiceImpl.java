@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.companieshouse.api.presenters.model.Exempt;
 import uk.gov.companieshouse.logging.Logger;
+import uk.gov.companieshouse.presentersapi.exception.ExemptUserNotFoundException;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.presentersapi.repository.ExemptUserRepository;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
@@ -54,9 +55,9 @@ public class ExemptUserServiceImpl implements ExemptUserService {
     @Override
     public ServiceResult<Exempt> getExemptUserDetails(final String email) {
         return getExemptUserByEmail(email)
-                .map(this::mapExemptUserDaoToExempt)
-                .map(ServiceResult::found)
-                .orElseGet(ServiceResult::notFound);
+            .map(this::mapExemptUserDaoToExempt)
+            .map(ServiceResult::found)
+            .orElseThrow(() -> new ExemptUserNotFoundException("No exempt user details found"));
     }
 
     @Override

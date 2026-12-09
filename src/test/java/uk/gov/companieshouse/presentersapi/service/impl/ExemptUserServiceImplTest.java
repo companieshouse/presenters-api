@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.companieshouse.logging.Logger;
+import uk.gov.companieshouse.presentersapi.exception.ExemptUserNotFoundException;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.presentersapi.repository.ExemptUserRepository;
 import uk.gov.companieshouse.service.ServiceResultStatus;
@@ -80,13 +81,13 @@ class ExemptUserServiceImplTest {
     }
 
     @Test
-    void shouldReturnNotFoundWhenExemptUserDoesNotExist() {
+    void shouldThrowExemptUserNotFoundWhenExemptUserDoesNotExist() {
         when(repository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
 
-        final var result = service.getExemptUserDetails("missing@example.com");
+        assertThatThrownBy(() -> service.getExemptUserDetails("missing@example.com"))
+            .isInstanceOf(ExemptUserNotFoundException.class)
+            .hasMessage("No exempt user details found");
 
-        assertThat(result.getStatus()).isEqualTo(ServiceResultStatus.NOT_FOUND);
-        assertThat(result.getData()).isNull();
         verify(repository).findByEmail("missing@example.com");
         verifyNoMoreInteractions(repository);
     }
