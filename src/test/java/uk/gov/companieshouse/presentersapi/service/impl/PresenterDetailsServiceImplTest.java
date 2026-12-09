@@ -126,13 +126,27 @@ class PresenterDetailsServiceImplTest {
         assertThat(result.getIndividual().getVerificationId(), is(IDENTITY_ID));
         assertThat(result.getIndividual().getName().getForenames(), is(List.of("Ada", "Grace")));
         assertThat(result.getIndividual().getName().getSurname(), is("Lovelace"));
-        assertThat(result.getIndividual().getDateOfBirth().getDay(), is(10));
-        assertThat(result.getIndividual().getDateOfBirth().getMonth(), is(12));
-        assertThat(result.getIndividual().getDateOfBirth().getYear(), is(1815));
+        assertNull(result.getIndividual().getDateOfBirth());
         assertNull(result.getAcsp());
         assertNull(result.getExempt());
         verify(individualUserService).getIdentityByUserId(USER_ID);
         verify(individualUserService).getActiveUvidByIdentityId(IDENTITY_ID);
+    }
+
+    @Test
+    void shouldAcceptMissingDateOfBirthForSelfFiling() throws URIValidationException {
+        givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
+        givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
+        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
+        when(individualUserService.getActiveUvidByIdentityId(IDENTITY_ID))
+            .thenReturn(new Uvid().uvid(PERSONAL_CODE));
+
+        final var result = service.getPresenterDetails(
+            USER_ID, FORM_TYPE, PresenterType.INDIVIDUAL_FILING_FOR_SELF.code()).getData();
+
+        assertThat(result.getIndividual().getPersonalCode(), is(PERSONAL_CODE));
+        assertThat(result.getIndividual().getVerificationId(), is(IDENTITY_ID));
+        assertNull(result.getIndividual().getDateOfBirth());
     }
 
     @Test
@@ -283,6 +297,38 @@ class PresenterDetailsServiceImplTest {
         verify(individualUserService).getActiveUvidByIdentityId(IDENTITY_ID);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = PresenterType.class,
+        names = {"OFFICIAL_RECEIVER", "ACSP", "INDIVIDUAL_FILING_FOR_SELF"}, mode = EnumSource.Mode.EXCLUDE)
+    void shouldMapDateOfBirthForOtherIndividualPresenterTypes(final PresenterType presenterType)
+        throws URIValidationException {
+        givenPresenterTypes(presenterType);
+        givenIdentityDetails();
+        givenStatements(presenterType, emptyStatements());
+
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType.code()).getData();
+
+        assertThat(result.getIndividual().getDateOfBirth().getDay(), is(10));
+        assertThat(result.getIndividual().getDateOfBirth().getMonth(), is(12));
+        assertThat(result.getIndividual().getDateOfBirth().getYear(), is(1815));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PresenterType.class,
+        names = {"OFFICIAL_RECEIVER", "ACSP", "INDIVIDUAL_FILING_FOR_SELF"}, mode = EnumSource.Mode.EXCLUDE)
+    void shouldRejectMissingDateOfBirthForOtherIndividualPresenterTypes(final PresenterType presenterType)
+        throws URIValidationException {
+        givenPresenterTypes(presenterType);
+        givenStatements(presenterType, emptyStatements());
+        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
+
+        final var exception = assertThrows(ResponseStatusException.class,
+            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType.code()));
+
+        assertThat(exception.getStatusCode(), is(HttpStatus.BAD_GATEWAY));
+        assertThat(exception.getReason(), is("Identity-verification returned incomplete individual details"));
+    }
+
     @Test
     void shouldRejectPresenterTypeNotAvailableForForm() {
         givenPresenterTypes(PresenterType.ACSP);
@@ -379,7 +425,6 @@ class PresenterDetailsServiceImplTest {
             Arguments.of("Missing identity ID", validIdentity().id(null)),
             Arguments.of("Empty identity ID", validIdentity().id("")),
             Arguments.of("Blank identity ID", validIdentity().id(" ")),
-            Arguments.of("Missing date of birth", validIdentity().dateOfBirth(null)),
             Arguments.of("Missing current name", validIdentity().currentName(null)),
             Arguments.of("Missing forenames",
                 validIdentity().currentName(new CurrentName().forenames(null).surname("Lovelace"))),
