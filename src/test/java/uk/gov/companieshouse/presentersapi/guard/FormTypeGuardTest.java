@@ -48,7 +48,7 @@ class FormTypeGuardTest {
             when(formGroupFormTypeBiMap.formGroupFor(FormType.AD01)).thenReturn(group);
             final var result = formGuard.guard.apply(new FormTypeGuard(formGroupFormTypeBiMap), "AD01");
 
-            assertThat(result.isValid(), is(true));
+            assertThat(result.hasPassed(), is(true));
             assertThat(result.value(), is(FormType.AD01));
             assertThat(result.errors(), is(List.of()));
         }
@@ -61,7 +61,7 @@ class FormTypeGuardTest {
             when(formGroupFormTypeBiMap.formGroupFor(FormType.AD01)).thenReturn(group);
             final var result = formGuard.guard.apply(new FormTypeGuard(formGroupFormTypeBiMap), "AD01");
 
-            assertThat(result.isValid(), is(false));
+            assertThat(result.hasFailed(), is(true));
             assertThat(result.errors().size(), is(1));
             final var error = result.errors().getFirst();
             assertThat(error.getLocation(), is(formGuard.location));
@@ -81,7 +81,7 @@ class FormTypeGuardTest {
 
         final var result = formGuard.guard.apply(guard, "WU15");
 
-        assertThat(result.isValid(), is(true));
+        assertThat(result.hasPassed(), is(true));
         assertThat(result.value(), is(FormType.WU15));
         assertThat(result.errors(), is(List.of()));
     }

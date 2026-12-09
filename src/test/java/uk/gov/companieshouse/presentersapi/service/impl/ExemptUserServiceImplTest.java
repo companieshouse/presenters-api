@@ -1,39 +1,34 @@
 package uk.gov.companieshouse.presentersapi.service.impl;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.mockito.Mockito.when;
 
-import com.mongodb.MongoException;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.dao.IncorrectResultSizeDataAccessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.exception.ExemptUserNotFoundException;
+import uk.gov.companieshouse.presentersapi.cache.ExemptUserCache;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
-import uk.gov.companieshouse.presentersapi.repository.ExemptUserRepository;
 import uk.gov.companieshouse.service.ServiceResultStatus;
-
-import java.util.Map;
-import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class ExemptUserServiceImplTest {
 
+    private static final String EMAIL = "test@example.com";
+    private static final String ID = "6ba129e2939hf";
+
     @Mock
-    private ExemptUserRepository repository;
-    private ExemptUserServiceImpl service;
+    private ExemptUserCache exemptUserCache;
     @Mock
     private Logger logger;
+  
+    private ExemptUserServiceImpl service;
 
     @BeforeEach
     void setUp(){
@@ -146,143 +141,97 @@ class ExemptUserServiceImplTest {
 
         Optional<ExemptUserDao> result = service.getExemptUserById("missing-id");
 
-        assertThat(result).isEmpty();
-        verify(repository).findById("missing-id");
-        verify(logger).infoContext(
-                "missing-id",
-                "No Such exempt user with id: ",
-                Map.of("id", "missing-id"));
+    @BeforeEach
+    void setUp() {
+        service = new ExemptUserServiceImpl(exemptUserCache, logger);
     }
 
     @Test
-    void returnsTrueWhenExemptUserByEmail() {
-        when(repository.existsByEmail("test@example.com")).thenReturn(true);
-        boolean result = service.isExemptUserByEmail("test@example.com");
+    void shouldReturnExemptUserWhenFoundByEmail() {
+        final var exemptUser = createExemptUserDao();
+        when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.of(exemptUser));
 
-        assertThat(result).isTrue();
-        verify(repository).existsByEmail("test@example.com");
+        assertThat(service.getExemptUserByEmail(EMAIL), is(Optional.of(exemptUser)));
     }
 
     @Test
-    void returnsFalseWhenNotExemptUserByEmail(){
-        when(repository.existsByEmail("test@example.com")).thenReturn(false);
-        boolean result = service.isExemptUserByEmail("test@example.com");
+    void shouldReturnEmptyWhenNotFoundByEmail() {
+        when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        assertThat(result).isFalse();
-        verify(repository).existsByEmail("test@example.com");
+        assertThat(service.getExemptUserByEmail(EMAIL), is(Optional.empty()));
     }
 
     @Test
-    void returnsTrueWhenExemptUserById() {
-        when(repository.existsById("id")).thenReturn(true);
-        boolean result = service.isExemptUserById("id");
+    void shouldReturnExemptUserWhenFoundById() {
+        final var exemptUser = createExemptUserDao();
+        when(exemptUserCache.findById(ID)).thenReturn(Optional.of(exemptUser));
 
-        assertThat(result).isTrue();
-        verify(repository).existsById("id");
+        assertThat(service.getExemptUserById(ID), is(Optional.of(exemptUser)));
     }
 
     @Test
-    void returnsFalseWhenNoExemptUserById(){
-        when(repository.existsById("id")).thenReturn(false);
-        boolean result = service.isExemptUserById("id");
+    void shouldReturnEmptyWhenNotFoundById() {
+        when(exemptUserCache.findById(ID)).thenReturn(Optional.empty());
 
-        assertThat(result).isFalse();
-        verify(repository).existsById("id");
+        assertThat(service.getExemptUserById(ID), is(Optional.empty()));
     }
 
     @Test
-    void mapsDataAccessFailureToServiceUnavailableWhenGettingByEmail() {
-        when(repository.findByEmail("test@example.com"))
-                .thenThrow(new DataAccessResourceFailureException("mongo unavailable"));
+    void shouldReturnMappedExemptUserDetailsWhenUserExists() {
+        when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.of(createExemptUserDao()));
 
-        assertThatThrownBy(() -> service.getExemptUserByEmail("test@example.com"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        final var result = service.getExemptUserDetails(EMAIL);
+
+        assertThat(result.getStatus(), is(ServiceResultStatus.FOUND));
+        assertThat(result.getData().getEmail(), is(EMAIL));
+        assertThat(result.getData().getName(), is("test exempt"));
+        assertThat(result.getData().getOrganisationName(), is("Exempt Test Ltd"));
     }
 
     @Test
-    void mapsDataIntegrityFailureToInternalServerErrorWhenGettingByEmail() {
-        when(repository.findByEmail("test@example.com"))
-                .thenThrow(new IncorrectResultSizeDataAccessException(1, 2));
+    void shouldReturnNotFoundExemptUserDetailsWhenUserDoesNotExist() {
+        when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getExemptUserByEmail("test@example.com"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+        final var result = service.getExemptUserDetails(EMAIL);
+
+        assertThat(result.getStatus(), is(ServiceResultStatus.NOT_FOUND));
     }
 
     @Test
-    void mapsMongoFailureToServiceUnavailableWhenGettingByEmail() {
-        when(repository.findByEmail("test@example.com"))
-                .thenThrow(new MongoException("mongo unavailable"));
+    void shouldReturnTrueWhenExemptUserExistsByEmail() {
+        when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.of(createExemptUserDao()));
 
-        assertThatThrownBy(() -> service.getExemptUserByEmail("test@example.com"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThat(service.isExemptUserByEmail(EMAIL), is(true));
     }
 
     @Test
-    void mapsDataAccessFailureToServiceUnavailableWhenGettingById() {
-        when(repository.findById("1111"))
-            .thenThrow(new DataAccessResourceFailureException("mongo unavailable"));
+    void shouldReturnFalseWhenExemptUserDoesNotExistByEmail() {
+        when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getExemptUserById("1111"))
-            .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThat(service.isExemptUserByEmail(EMAIL), is(false));
     }
 
     @Test
-    void mapsDataIntegrityFailureToInternalServerErrorWhenGettingById() {
-        when(repository.findById("1111"))
-            .thenThrow(new IncorrectResultSizeDataAccessException(1, 2));
+    void shouldReturnTrueWhenExemptUserExistsById() {
+        when(exemptUserCache.findById(ID)).thenReturn(Optional.of(createExemptUserDao()));
 
-        assertThatThrownBy(() -> service.getExemptUserById("1111"))
-            .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
+        assertThat(service.isExemptUserById(ID), is(true));
     }
 
     @Test
-    void mapsMongoFailureToServiceUnavailableWhenGettingById() {
-        when(repository.findById("1111"))
-                .thenThrow(new MongoException("mongo unavailable"));
+    void shouldReturnFalseWhenExemptUserDoesNotExistById() {
+        when(exemptUserCache.findById(ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getExemptUserById("1111"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        assertThat(service.isExemptUserById(ID), is(false));
     }
 
-    @Test
-    void mapsDataAccessFailureToServiceUnavailableWhenCheckingById() {
-        when(repository.existsById("id"))
-                .thenThrow(new DataAccessResourceFailureException("mongo unavailable"));
-
-        assertThatThrownBy(() -> service.isExemptUserById("id"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
-                    assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-                    assertThat(exception.getReason()).isEqualTo("Unable to check exempt user existence");
-                });
-    }
-
-    @Test
-    void mapsDataAccessFailureToServiceUnavailableWhenCheckingByEmail() {
-        when(repository.existsByEmail("test@example.com"))
-            .thenThrow(new DataAccessResourceFailureException("mongo unavailable"));
-
-        assertThatThrownBy(() -> service.isExemptUserByEmail("test@example.com"))
-            .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
-                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-                assertThat(exception.getReason()).isEqualTo("Unable to check exempt user existence");
-            });
-    }
-
-    @Test
-    void mapsMongoFailureToServiceUnavailableWhenCheckingByEmail() {
-        when(repository.existsByEmail("test@example.com"))
-                .thenThrow(new MongoException("mongo unavailable"));
-
-        assertThatThrownBy(() -> service.isExemptUserByEmail("test@example.com"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
-                    assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-                    assertThat(exception.getReason()).isEqualTo("Unable to check exempt user existence");
-                });
+    private ExemptUserDao createExemptUserDao() {
+        final var exemptUserDao = new ExemptUserDao();
+        exemptUserDao.setEmail(EMAIL);
+        exemptUserDao.setId(ID);
+        ReflectionTestUtils.setField(exemptUserDao, "forename", "test");
+        ReflectionTestUtils.setField(exemptUserDao, "surname", "exempt");
+        ReflectionTestUtils.setField(exemptUserDao, "organisation", "Exempt Test Ltd");
+        return exemptUserDao;
     }
 }

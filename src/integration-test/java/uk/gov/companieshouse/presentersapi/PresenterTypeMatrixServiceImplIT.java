@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import uk.gov.companieshouse.presentersapi.testutils.MockExemptUserRepository;
 import uk.gov.companieshouse.presentersapi.data.enums.FormType;
 import uk.gov.companieshouse.presentersapi.data.enums.PresenterType;
 import uk.gov.companieshouse.presentersapi.service.impl.PresenterTypeMatrixServiceImpl;
@@ -16,6 +17,7 @@ import uk.gov.companieshouse.presentersapi.service.impl.PresenterTypeMatrixServi
 /**
  * Verifies PresenterTypeMatrixServiceImpl is wired with the BiMap beans populated from the reference data YAML files.
  */
+@MockExemptUserRepository
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class PresenterTypeMatrixServiceImplIT {
 
