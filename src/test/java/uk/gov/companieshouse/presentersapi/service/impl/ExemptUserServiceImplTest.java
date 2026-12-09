@@ -31,10 +31,10 @@ class ExemptUserServiceImplTest {
 
     @Mock
     private ExemptUserRepository repository;
-    private ExemptUserServiceImpl service;
     @Mock
     private Logger logger;
 
+    private ExemptUserServiceImpl service;
     @BeforeEach
     void setUp(){
         this.service = new ExemptUserServiceImpl(repository, logger);
