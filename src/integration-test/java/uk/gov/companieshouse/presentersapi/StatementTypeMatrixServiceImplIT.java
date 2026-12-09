@@ -10,6 +10,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import uk.gov.companieshouse.presentersapi.testutils.MockExemptUserRepository;
 import uk.gov.companieshouse.presentersapi.data.enums.AssociationStatementType;
 import uk.gov.companieshouse.presentersapi.data.enums.DeliveryStatementType;
 import uk.gov.companieshouse.presentersapi.data.enums.FormType;
@@ -21,6 +22,7 @@ import uk.gov.companieshouse.presentersapi.service.impl.StatementTypeMatrixServi
 /**
  * Verifies StatementTypeMatrixServiceImpl is wired with the BiMap beans populated from the reference data YAML files.
  */
+@MockExemptUserRepository
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class StatementTypeMatrixServiceImplIT {
 

@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import uk.gov.companieshouse.presentersapi.testutils.MockExemptUserRepository;
 import uk.gov.companieshouse.presentersapi.data.enums.DataObjectType;
 import uk.gov.companieshouse.presentersapi.data.enums.PresenterType;
 import uk.gov.companieshouse.presentersapi.service.impl.DataObjectTypeMatrixServiceImpl;
@@ -15,6 +16,7 @@ import uk.gov.companieshouse.presentersapi.service.impl.DataObjectTypeMatrixServ
 /**
  * Verifies DataObjectTypeMatrixServiceImpl is wired with the BiMap populated from reference data.
  */
+@MockExemptUserRepository
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class DataObjectTypeMatrixServiceImplIT {
 
