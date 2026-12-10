@@ -13,7 +13,15 @@ supplied by the calling environment.
 | `GET /presenters/presenter-details` | Returns the authenticated user's details and available statements for the specified form and presenter type. | - `form_type` and `presenter_type` query parameters<br>- OAuth2 user | `GET /presenters/presenter-details`<br>`?form_type=AD01`<br>`&presenter_type=officer-employee` |
 | `POST /presenters/validation` | Checks whether the submitted data types and statement IDs form a valid combination for a permitted presenter type and form. Returns HTTP 200 for a valid combination, HTTP 400 for invalid request values, or HTTP 422 for a mismatch. | - Internal user API key<br>- JSON request body | `POST /presenters/validation`<br><br>`{`<br>`"form_type": "AD01",`<br>`"data_types": [`<br>`"personal-code", "name",`<br>`"date-of-birth"`<br>`],`<br>`"statement_ids": [`<br>`"officer-employee-statement",`<br>`"delivery-on-behalf-of-firm",`<br>`"verified-statement"`<br>`]`<br>`}` |
 
-Configuration
+## Technical documentation
+### (Companies House staff only)
+
+- [Presenters API - Technical Specification](https://companieshouse.atlassian.net/wiki/x/CYApjAE)
+- [Reference Data Generator: Executive Summary](https://companieshouse.atlassian.net/wiki/x/ZIFqogE)
+- [Reference Data Enum and BiMap Code Generator](https://companieshouse.atlassian.net/wiki/x/4wBwogE)
+- [Presenter Validation Business Rules: Form, Data and Statement Matching](https://companieshouse.atlassian.net/wiki/x/IoEyogE)
+
+## Configuration
 -------------
 System properties for presenters-api are defined in `application.properties`. These are normally configured per
 environment.
