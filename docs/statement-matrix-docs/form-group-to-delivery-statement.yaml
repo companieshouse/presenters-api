@@ -13,6 +13,5 @@ incorporation:
   - delivery-on-behalf-of-individual
 rec-five:
   - delivery-on-behalf-of-individual
-wu-sub-forms:
-  - delivery-on-behalf-of-firm
+official-receiver-only:
   - delivery-on-behalf-of-individual

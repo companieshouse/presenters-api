@@ -32,11 +32,5 @@ rec-five:
   - acsp
   - individual-representing
   - official-receiver
-wu-sub-forms:
-  - officer-employee
-  - corporate-officer-employee
-  - judicial-factor
-  - officer-employee-same-group
-  - acsp
-  - individual-representing
+official-receiver-only:
   - official-receiver

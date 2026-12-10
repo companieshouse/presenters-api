@@ -31,15 +31,15 @@ All forms have been collected into groups that have the same presenter requireme
 
 | ID | officer-employee | other-verified-firm-type | official-receiver | acsp | individual-filing-for-self | individual-representing |
 | -- | -- | -- | -- | -- | -- | -- |
-| firm-delivery | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| individual-delivery | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
-| multi-delivery | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| firm-delivery | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| individual-delivery | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| multi-delivery | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | acsp-only | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | self-delivery | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
 | incorporation | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
 | officer-only | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| wu-sub-forms | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
-| rec-five | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ |
+| official-receiver-only | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| rec-five | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | exempt-form | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ### Data Objects

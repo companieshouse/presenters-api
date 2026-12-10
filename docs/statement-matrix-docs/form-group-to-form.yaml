@@ -228,13 +228,11 @@ firm-delivery:
   - EW01
   - EW02
   - EW03
-wu-sub-forms:
+official-receiver-only:
   - WU05
-  - WU06
   - WU08
-  - WU09
-  - WU10
   - WU11
+  - WU12
 multi-delivery:
   - LL MR01
   - LL MR02
@@ -714,7 +712,6 @@ unmarked:
   - OS NE01
   - OS NM02
   - RP01
-  - WU12
   - 980(1)
   - 980dec
   - EH01
@@ -792,6 +789,9 @@ exempt-form:
   - WU01(Scot)
   - WU02
   - WU02(Scot)
+  - WU06
+  - WU09
+  - WU10
   - WU13
   - WU14
   - WU16(Scot)
