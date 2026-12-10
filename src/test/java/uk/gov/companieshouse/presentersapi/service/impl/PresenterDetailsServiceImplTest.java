@@ -2,6 +2,7 @@ package uk.gov.companieshouse.presentersapi.service.impl;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
@@ -121,7 +122,7 @@ class PresenterDetailsServiceImplTest {
 
         assertThat(result.getUserId(), is(USER_ID));
         assertThat(result.getStatements(), is(List.of("verified-statement")));
-        assert result.getIndividual() != null;
+        assertThat(result.getIndividual(), is(notNullValue()));
         assertThat(result.getIndividual().getPersonalCode(), is(PERSONAL_CODE));
         assertThat(result.getIndividual().getVerificationId(), is(IDENTITY_ID));
         assertThat(result.getIndividual().getName().getForenames(), is(List.of("Ada", "Grace")));
@@ -162,6 +163,7 @@ class PresenterDetailsServiceImplTest {
 
         assertThat(result.getUserId(), is(USER_ID));
         assertThat(result.getStatements(), is(List.of()));
+        assertThat(result.getAcsp(), is(notNullValue()));
         assertThat(result.getAcsp().getAcspCode(), is("123456-123456"));
         assertThat(result.getAcsp().getAcspName(), is("Example ACSP Ltd"));
         assertThat(result.getAcsp().getAcspEmployeeEmail(), is("ada@example.com"));
@@ -243,6 +245,7 @@ class PresenterDetailsServiceImplTest {
             USER_ID, FORM_TYPE, PresenterType.OFFICIAL_RECEIVER.code()).getData();
 
         assertThat(result.getStatements(), is(List.of()));
+        assertThat(result.getExempt(), is(notNullValue()));
         assertThat(result.getExempt().getOrganisationName(), is("Example Organisation"));
         assertThat(result.getExempt().getName(), is("Ada Lovelace"));
         assertThat(result.getExempt().getEmail(), is(USER_EMAIL));

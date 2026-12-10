@@ -145,7 +145,7 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         }
     }
 
-    private Individual getIndividual(final String userId, final Boolean includeDateOfBirth) {
+    private Individual getIndividual(final String userId, final boolean includeDateOfBirth) {
         try {
             final var identity = individualUserService.getIdentityByUserId(userId);
             validateIdentityDetails(identity, includeDateOfBirth);
