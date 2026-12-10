@@ -324,9 +324,10 @@ class PresenterDetailsServiceImplTest {
         givenPresenterTypes(presenterType);
         givenStatements(presenterType, emptyStatements());
         when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
+        final var presenterTypeCode = presenterType.code();
 
         final var exception = assertThrows(ResponseStatusException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType.code()));
+            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterTypeCode));
 
         assertThat(exception.getStatusCode(), is(HttpStatus.BAD_GATEWAY));
         assertThat(exception.getReason(), is("Identity-verification returned incomplete individual details"));
