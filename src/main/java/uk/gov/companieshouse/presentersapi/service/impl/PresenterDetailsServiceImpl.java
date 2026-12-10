@@ -73,7 +73,7 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
                                                                final String presenterType) {
 
         final var formTypeEnum = formTypeGuard.fromQuery(formType);
-        if (!formTypeEnum.isValid()) {
+        if (formTypeEnum.hasFailed()) {
             return ServiceResult.invalid(Guarded.combinedErrors(formTypeEnum));
         }
         final var presenterTypesForForm = presenterTypeMatrixService.presenterTypesAllowedFor(formTypeEnum.value());
@@ -99,7 +99,8 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
             case OFFICIAL_RECEIVER -> presenterDetails.setExempt(getExemptDetails(userId));
             default -> {
                 presenterDetails.setUserId(userId);
-                presenterDetails.setIndividual(getIndividual(userId));
+                final var includeDateOfBirth = presenterTypeEnum != PresenterType.INDIVIDUAL_FILING_FOR_SELF;
+                presenterDetails.setIndividual(getIndividual(userId, includeDateOfBirth));
             }
         }
         return ServiceResult.found(presenterDetails);
@@ -144,30 +145,33 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         }
     }
 
-    private Individual getIndividual(final String userId) {
+    private Individual getIndividual(final String userId, final boolean includeDateOfBirth) {
         try {
             final var identity = individualUserService.getIdentityByUserId(userId);
-            validateIdentityDetails(identity);
+            validateIdentityDetails(identity, includeDateOfBirth);
             final var uvid = individualUserService.getActiveUvidByIdentityId(identity.getId());
             validateUvid(uvid);
 
-            return mapIndividual(identity, uvid);
+            return mapIndividual(identity, uvid, includeDateOfBirth);
         } catch (final URIValidationException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Invalid identity-verification URI", exception);
         }
     }
 
-    private static Individual mapIndividual(final Identity identity, final Uvid uvid) {
+    private static Individual mapIndividual(final Identity identity, final Uvid uvid,
+                                            final boolean includeDateOfBirth) {
         final var currentName = identity.getCurrentName();
-        final var dateOfBirth = identity.getDateOfBirth();
         final var individual = new Individual();
         individual.setPersonalCode(uvid.getUvid());
         individual.setVerificationId(identity.getId());
         individual.setName(new PersonName(
             List.copyOf(Objects.requireNonNull(currentName.getForenames())), currentName.getSurname()));
-        individual.setDateOfBirth(new DateOfBirth(
-            dateOfBirth.getDayOfMonth(), dateOfBirth.getMonthValue(), dateOfBirth.getYear()));
+        if (includeDateOfBirth) {
+            final var dateOfBirth = identity.getDateOfBirth();
+            individual.setDateOfBirth(new DateOfBirth(
+                dateOfBirth.getDayOfMonth(), dateOfBirth.getMonthValue(), dateOfBirth.getYear()));
+        }
         return individual;
     }
 
@@ -182,9 +186,9 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
     }
 
     @SuppressWarnings("java:S2589") // SDK @NotNull annotations do not validate API responses.
-    private static void validateIdentityDetails(final Identity identity) {
+    private static void validateIdentityDetails(final Identity identity, final boolean includeDateOfBirth) {
         if (identity == null || StringUtils.isBlank(identity.getId())
-            || identity.getDateOfBirth() == null) {
+            || (includeDateOfBirth && identity.getDateOfBirth() == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, INCOMPLETE_INDIVIDUAL_DETAILS_MESSAGE);
         }
 
