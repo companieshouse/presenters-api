@@ -2,6 +2,7 @@ package uk.gov.companieshouse.presentersapi.service.impl;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import uk.gov.companieshouse.logging.Logger;
+import uk.gov.companieshouse.presentersapi.exception.ExemptUserNotFoundException;
 import uk.gov.companieshouse.presentersapi.cache.ExemptUserCache;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.service.ServiceResultStatus;
@@ -77,12 +79,13 @@ class ExemptUserServiceImplTest {
     }
 
     @Test
-    void shouldReturnNotFoundExemptUserDetailsWhenUserDoesNotExist() {
+    void shouldThrowExemptUserNotFoundExceptionWhenUserDoesNotExist() {
         when(exemptUserCache.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        final var result = service.getExemptUserDetails(EMAIL);
+        final var exception = assertThrows(ExemptUserNotFoundException.class,
+            () -> service.getExemptUserDetails(EMAIL));
 
-        assertThat(result.getStatus(), is(ServiceResultStatus.NOT_FOUND));
+        assertThat(exception.getMessage(), is("No exempt user details found"));
     }
 
     @Test
