@@ -56,7 +56,7 @@ class PresenterApiFeatureFlagTest {
 
     // Create a WebApplicationContextRunner to test the application context with different configurations.
     // Spring will create the controller beans if the feature flag is set to true, otherwise they will not be created.
-    // This ensures that the @ConditionalOnProperty annotation on the controller classes is genuinely tested.
+    // This ensures that the feature-flag condition on the controller classes is genuinely tested.
     private final WebApplicationContextRunner contextRunner = new WebApplicationContextRunner()
         .withUserConfiguration(ControllerConfiguration.class)
         .withBean(PresenterDetailsService.class, () -> presenterDetailsService)
@@ -134,7 +134,7 @@ class PresenterApiFeatureFlagTest {
         });
     }
 
-    // Supply just the MVC infrastructure and the controllers to the context runner, so that we can test the @ConditionalOnProperty annotation on the controllers.
+    // Supply just the MVC infrastructure and the controllers to test the feature-flag condition on the controllers.
     @TestConfiguration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import({PresenterDetailsControllerImpl.class, PresenterTypesControllerImpl.class,

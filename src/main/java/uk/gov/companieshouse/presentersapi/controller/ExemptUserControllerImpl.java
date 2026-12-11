@@ -1,16 +1,16 @@
 package uk.gov.companieshouse.presentersapi.controller;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import uk.gov.companieshouse.api.presenters.api.ExemptUserRequestApi;
 import uk.gov.companieshouse.api.presenters.model.Exempt;
+import uk.gov.companieshouse.presentersapi.annotation.FeatureFlag;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
 import uk.gov.companieshouse.service.rest.response.ChResponseBody;
 import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactory;
 
 @RestController
-@ConditionalOnProperty(prefix = "feature", name = "endpoints-enabled", havingValue = "true")
+@FeatureFlag("endpoints-enabled")
 public class ExemptUserControllerImpl implements ExemptUserRequestApi {
 
     private final PluggableResponseEntityFactory responseEntityFactory;

@@ -1,12 +1,12 @@
 package uk.gov.companieshouse.presentersapi.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import uk.gov.companieshouse.api.presenters.api.PresenterValidationRequestApi;
 import uk.gov.companieshouse.api.presenters.model.ValidationRequest;
 import uk.gov.companieshouse.api.presenters.model.ValidationResponse;
+import uk.gov.companieshouse.presentersapi.annotation.FeatureFlag;
 import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
 import uk.gov.companieshouse.presentersapi.guard.Guarded;
 import uk.gov.companieshouse.presentersapi.guard.RequestListGuard;
@@ -29,7 +29,7 @@ import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactor
  * </ul>
  */
 @RestController
-@ConditionalOnProperty(prefix = "feature", name = "endpoints-enabled", havingValue = "true")
+@FeatureFlag("endpoints-enabled")
 public class PresenterValidationControllerImpl implements PresenterValidationRequestApi {
 
     private final PresenterValidationService presenterValidationService;
