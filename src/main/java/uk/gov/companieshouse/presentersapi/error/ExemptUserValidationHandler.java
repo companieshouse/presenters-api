@@ -1,6 +1,7 @@
 package uk.gov.companieshouse.presentersapi.error;
 
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.constraints.Size;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -31,24 +32,14 @@ public class ExemptUserValidationHandler {
 
 		final var errors = new Errors();
 
-		if (ex.getMessage().equals("getExemptUserDetails.arg0: must be a well-formed email address")) {
-
-			errors.addError(GuardErrors.invalid(
-				ErrorLocation.QUERY, "email", "Email is invalid"));
-
-			return responseEntityFactory.createResponse(ServiceResult.invalid(errors));
-		} else if (ex.getMessage().equals("getExemptUserDetails.arg0: size must be between 1 and 2147483647")) {
-
-			errors.addError(GuardErrors.invalid(
-				ErrorLocation.QUERY,"email", "Email is required"));
-
-			return responseEntityFactory.createResponse(ServiceResult.invalid(errors));
-		} else {
-
-			errors.addError(GuardErrors.invalid(ErrorLocation.QUERY, "email", "Email is invalid"));
-
-			return responseEntityFactory.createResponse(ServiceResult.invalid(errors));
-		}
+		final var isEmailRequired = ex.getConstraintViolations().stream()
+			.map(violation -> violation.getConstraintDescriptor().getAnnotation())
+			.filter(Size.class::isInstance)
+			.map(Size.class::cast)
+			.anyMatch(size -> size.min() > 0);
+		final var message = isEmailRequired ? "Email is required" : "Email is invalid";
+		errors.addError(GuardErrors.invalid(ErrorLocation.QUERY, "email", message));
+		return responseEntityFactory.createResponse(ServiceResult.invalid(errors));
 	}
 
 	@ExceptionHandler(ExemptUserNotFoundException.class)
@@ -56,7 +47,7 @@ public class ExemptUserValidationHandler {
 
 		final var errors = new Errors();
 
-		errors.addError(GuardErrors.invalid(ErrorLocation.QUERY,"email", "No exempt user details found"));
+		errors.addError(GuardErrors.invalid(ErrorLocation.QUERY, "email", "No exempt user details found"));
 
 		final ChResponseBody<Object> responseBody = ChResponseBody.createErrorsBody(errors);
 
