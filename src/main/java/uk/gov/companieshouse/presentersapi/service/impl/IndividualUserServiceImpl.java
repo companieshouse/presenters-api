@@ -16,6 +16,9 @@ import uk.gov.companieshouse.presentersapi.client.InternalApiClientFactory;
 import uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException;
 import uk.gov.companieshouse.presentersapi.service.IndividualUserService;
 
+/**
+ * Retrieves individual identity and active personal code details from the identity-verification API.
+ */
 @Service
 public class IndividualUserServiceImpl implements IndividualUserService {
 
@@ -25,11 +28,26 @@ public class IndividualUserServiceImpl implements IndividualUserService {
     private final InternalApiClientFactory apiClientFactory;
     private final Logger logger;
 
+    /**
+     * Creates the service with an internal API client factory and logger.
+     *
+     * @param apiClientFactory factory for identity-verification API clients
+     * @param logger logger for lookup results and errors
+     */
     public IndividualUserServiceImpl(InternalApiClientFactory apiClientFactory, Logger logger) {
         this.apiClientFactory = apiClientFactory;
         this.logger = logger;
     }
 
+    /**
+     * Retrieves the identity associated with a CHS user.
+     *
+     * @param userId the CHS user ID
+     * @return the identity returned by the identity-verification API
+     * @throws URIValidationException if the identity-verification URI is invalid
+     * @throws PresenterNotVerifiedException if the API returns HTTP 404
+     * @throws ResponseStatusException if the API returns another error status
+     */
     @Override
     public Identity getIdentityByUserId(String userId) throws URIValidationException {
         Map<String, Object> logMap = Map.of("user_id", userId);
@@ -56,6 +74,16 @@ public class IndividualUserServiceImpl implements IndividualUserService {
         }
     }
 
+    /**
+     * Retrieves the single active personal code associated with an identity.
+     *
+     * @param identityId the identity ID used to look up active UVIDs
+     * @return the active UVID returned by the identity-verification API
+     * @throws URIValidationException if the UVID lookup URI is invalid
+     * @throws PresenterNotVerifiedException if the API returns HTTP 404 or no active UVIDs
+     * @throws ResponseStatusException with HTTP 502 if the returned UVID list is null, HTTP 422
+     *         if it contains more than one UVID, or the downstream status for other API errors
+     */
     @Override
     public Uvid getActiveUvidByIdentityId(String identityId)
             throws URIValidationException {
