@@ -38,7 +38,7 @@ import uk.gov.companieshouse.service.ServiceResult;
 
 /**
  * Resolves presenter details by combining the statements permitted for a presenter type and form type with the
- * user information held by the downstream service for to that presenter type.
+ * user information held by the downstream service for that presenter type.
  *
  * <p>Downstream responses that lack the details required to build a presenter are treated as a bad gateway rather
  * than being passed on partially populated.

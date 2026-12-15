@@ -8,7 +8,7 @@ import uk.gov.companieshouse.service.ServiceResult;
 import java.util.Optional;
 
 /**
- * Looks up exempt users from the exempt user repository.
+ * Looks up exempt users from the exempt user store.
  */
 @Service
 public interface ExemptUserService {
@@ -16,8 +16,8 @@ public interface ExemptUserService {
     /**
      * Retrieves an exempt user by email address.
      *
-     * @param email the email address to match exactly; may be {@code null}
-     * @return the exempt user, or empty if there is no match or the email is {@code null}
+     * @param email the email address to match exactly
+     * @return the exempt user, or empty if there is no match
      */
     Optional<ExemptUserDao> getExemptUserByEmail(String email);
 
@@ -33,8 +33,8 @@ public interface ExemptUserService {
     /**
      * Retrieves an exempt user by record ID.
      *
-     * @param id the exempt user record ID; may be {@code null}
-     * @return the exempt user, or empty if there is no match or the ID is {@code null}
+     * @param id the exempt user record ID
+     * @return the exempt user, or empty if there is no match
      */
     Optional<ExemptUserDao> getExemptUserById(String id);
 
