@@ -24,6 +24,8 @@ public interface PresenterDetailsService {
      *     ACSP and the user is not an active member of an active ACSP
      * @throws uk.gov.companieshouse.presentersapi.exception.PresenterNotExemptException if the presenter type is
      *     one of exempt and the user is not an exempt user
+     * @throws uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException if the presenter type
+     *     requires identity verification and the user is not verified or has no active UVID
      * @throws org.springframework.web.server.ResponseStatusException if a downstream API request fails or returns
      *     incomplete details, or if the ERIC passthrough token is required but missing
      */
