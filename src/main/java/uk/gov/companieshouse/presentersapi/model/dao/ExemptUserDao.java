@@ -6,6 +6,9 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
 
+/**
+ * A person who is exempt from identity verification stored in the {@code exempt_users} MongoDB collection.
+ */
 @Document(collection = "exempt_users")
 public class ExemptUserDao {
 
@@ -49,38 +52,65 @@ public class ExemptUserDao {
         return surname;
     }
 
+    /**
+     * Returns the forename and surname separated by a space.
+     */
     public String getFullName(){
         return forename+" "+surname;
     }
 
+    /**
+     * Returns the exempt user's email address.
+     */
     public String getEmail() {
         return email;
     }
 
+    /**
+     * Returns the record ID.
+     */
     public String getId(){
         return id;
     }
 
+    /**
+     * Returns the statement the exempt user makes when presenting.
+     */
     public String getExemptPresenterStatement() {
         return exemptPresenterStatement;
     }
 
+    /**
+     * Returns the name of the organisation the exempt user represents.
+     */
     public String getOrganisation() {
         return organisation;
     }
 
+    /**
+     * Returns when the record was created.
+     */
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+    /**
+     * Returns when the record was last updated.
+     */
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
 
+    /**
+     * Sets the exempt user's email address.
+     */
     public void setEmail(String email){
         this.email = email;
     }
 
+    /**
+     * Sets the record ID.
+     */
     public void setId(String id){
         this.id = id;
     }
