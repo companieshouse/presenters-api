@@ -13,7 +13,7 @@ public interface AcspUserService {
      *
      * @param userId           the CHS user ID, used for logging
      * @param passthroughToken the ERIC passthrough token identifying the user to the downstream API
-     * @return the user's first returned ACSP membership, or empty if the user has no valid ACSP membership
+     * @return the user's first returned ACSP membership, or empty if the downstream response has no memberships
      * @throws org.springframework.web.server.ResponseStatusException with status 502 if the downstream API returns
      *     an error or cannot be reached, or status 500 if the downstream API URI is invalid
      */
