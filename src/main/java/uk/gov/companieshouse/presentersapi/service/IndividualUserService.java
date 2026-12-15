@@ -9,7 +9,21 @@ import uk.gov.companieshouse.api.identityverification.model.Uvid;
  */
 public interface IndividualUserService {
 
+    /**
+     * Retrieves the identity associated with a Companies House user.
+     *
+     * @param userId the Companies House user ID
+     * @return the user's identity details
+     * @throws URIValidationException if the identity-verification API URI is invalid
+     */
     Identity getIdentityByUserId(String userId) throws URIValidationException;
 
+    /**
+     * Retrieves the active personal code associated with an identity.
+     *
+     * @param identityId the identity ID
+     * @return the identity's active UVID
+     * @throws URIValidationException if the UVID lookup API URI is invalid
+     */
     Uvid getActiveUvidByIdentityId(String identityId) throws URIValidationException;
 }

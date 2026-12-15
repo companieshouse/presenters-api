@@ -7,16 +7,21 @@ import uk.gov.companieshouse.service.ServiceResult;
 public interface PresenterTypesService {
 
     /**
-     * Get the available presenter types for a given user and form type.
+     * Gets the presenter types allowed for a form and eligible for the user.
      *
-     * <p>The presenter types permitted for the form type by the statement matrix are returned, except that
-     * {@link PresenterType#ACSP} is only included when the user is an active member of an active ACSP.</p>
+     * <p>The types permitted by the presenter-type matrix are filtered by user eligibility:
+     * {@link PresenterType#ACSP} requires an active membership of an active ACSP, and
+     * {@link PresenterType#OFFICIAL_RECEIVER} requires the user to be exempt. Eligibility errors are returned
+     * only if filtering leaves no presenter types.
      *
-     * @param userId           the userId
-     * @param formType         the form type code
-     * @param passthroughToken the ERIC passthrough token identifying the user to downstream APIs
-     * @return the available presenter types, a validation error if the form type is missing, unknown or belongs to
-     *     an unsupported form group, or an unprocessable result if no presenter types remain
+     * @param userId the Companies House user ID
+     * @param formType the form type code to validate
+     * @param passthroughToken the ERIC passthrough token used for the ACSP membership lookup
+     * @return a found result with the eligible presenter types; an invalid result if the form type is
+     *         missing, invalid or unsupported; or an unprocessable result if eligibility checks remove
+     *         all presenter types
+     * @throws org.springframework.web.server.ResponseStatusException if a downstream request fails,
+     *         or if the account lookup URI is invalid
      */
     ServiceResult<EnumSet<PresenterType>> getPresenterTypes(String userId, String formType, String passthroughToken);
 }

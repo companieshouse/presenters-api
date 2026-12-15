@@ -23,6 +23,9 @@ import uk.gov.companieshouse.service.ServiceResult;
 import uk.gov.companieshouse.service.rest.err.Err;
 import uk.gov.companieshouse.service.rest.err.Errors;
 
+/**
+ * Resolves the presenter types allowed for a form and filters them according to the user.
+ */
 @Service
 public class PresenterTypesServiceImpl implements PresenterTypesService {
 
@@ -39,6 +42,16 @@ public class PresenterTypesServiceImpl implements PresenterTypesService {
     // Create a list of Exempt User presenter types for more flexibility
     private static final EnumSet<PresenterType> EXEMPT_USER_PRESENTER_TYPES = EnumSet.of(PresenterType.OFFICIAL_RECEIVER);
 
+    /**
+     * Creates the service with form validation, presenter type mappings and user eligibility services.
+     *
+     * @param presenterTypeMatrixService service that supplies the presenter types allowed for a form
+     * @param acspUserService service that retrieves the user's ACSP membership
+     * @param exemptUserService service that checks exempt-user eligibility
+     * @param accountService service that retrieves the user's email address
+     * @param logger logger for presenter type resolution and eligibility checks
+     * @param formTypeGuard guard that validates the form type query parameter
+     */
     public PresenterTypesServiceImpl(final PresenterTypeMatrixService presenterTypeMatrixService,
                                      final AcspUserService acspUserService, final ExemptUserService exemptUserService, final AccountService accountService,
                                      final Logger logger, final FormTypeGuard formTypeGuard) {
@@ -50,6 +63,7 @@ public class PresenterTypesServiceImpl implements PresenterTypesService {
         this.logger = logger;
     }
 
+    /** {@inheritDoc} */
     @Override
     public ServiceResult<EnumSet<PresenterType>> getPresenterTypes(final String userId, final String formType,
         final String passthroughToken) {
@@ -97,17 +111,39 @@ public class PresenterTypesServiceImpl implements PresenterTypesService {
         return ServiceResult.found(presenterTypes);
     }
 
+    /**
+     * Checks whether the user has an active membership of an active ACSP.
+     *
+     * @param userId the CHS user ID
+     * @param passthroughToken the ERIC passthrough token for the membership lookup
+     * @return {@code true} if an active membership of an active ACSP is found
+     */
     private boolean isValidAcsp(final String userId, final String passthroughToken) {
         return acspUserService.getAcspMembershipForUser(userId, passthroughToken)
             .filter(PresenterTypesServiceImpl::isActiveMembershipOfActiveAcsp)
             .isPresent();
     }
 
+    /**
+     * Checks that both the membership and its associated ACSP are active.
+     *
+     * @param membership the ACSP membership to check
+     * @return {@code true} if both statuses are active
+     */
     private static boolean isActiveMembershipOfActiveAcsp(final AcspMembership membership) {
         return membership.getMembershipStatus() == MembershipStatusEnum.ACTIVE
             && membership.getAcspStatus() == AcspStatusEnum.ACTIVE;
     }
 
+    /**
+     * Checks exempt-user eligibility using the email address associated with the user's account.
+     *
+     * @param userId the CHS user ID
+     * @return whether the user is exempt, or {@code false} if the exempt-user lookup returns HTTP 404
+     * @throws ResponseStatusException with
+     *         HTTP 500 if the account lookup URI is invalid, or when a downstream HTTP error is propagated
+     *         HTTP 404 from the exempt-user lookup is excluded
+     */
     private boolean isExemptUser(final String userId) {
         final Map<String, Object> logMap = Map.of(USER_ID, userId);
         final String email;
