@@ -63,21 +63,7 @@ public class PresenterTypesServiceImpl implements PresenterTypesService {
         this.logger = logger;
     }
 
-    /**
-     * Retrieves the presenter types available to the user for the specified form.
-     *
-     * <p>ACSP and exempt-user checks run only when the form permits the corresponding presenter types.
-     * Ineligible types are removed; eligibility errors are returned only when no presenter types remain.
-     *
-     * @param userId the CHS user ID
-     * @param formType the form type code to validate
-     * @param passthroughToken the ERIC passthrough token used for the ACSP membership lookup
-     * @return a found result containing the available presenter types;
-     *          an invalid result (HTTP 400) for a missing, invalid or unsupported form type
-     *          or an unprocessable result (HTTP 422) when eligibility checks remove all available presenter types
-     * @throws ResponseStatusException with HTTP 500 if the account lookup URI is invalid, or when
-     *         a downstream service propagates an HTTP error
-     */
+    /** {@inheritDoc} */
     @Override
     public ServiceResult<EnumSet<PresenterType>> getPresenterTypes(final String userId, final String formType,
         final String passthroughToken) {
