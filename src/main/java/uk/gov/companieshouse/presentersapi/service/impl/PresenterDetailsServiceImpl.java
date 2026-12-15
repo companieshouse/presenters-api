@@ -36,6 +36,13 @@ import uk.gov.companieshouse.presentersapi.service.StatementTypeMatrixService;
 import uk.gov.companieshouse.presentersapi.utils.RequestHelper;
 import uk.gov.companieshouse.service.ServiceResult;
 
+/**
+ * Resolves presenter details by combining the statements permitted for a presenter type and form type with the
+ * user information held by the downstream service for that presenter type.
+ *
+ * <p>Downstream responses that lack the details required to build a presenter are treated as a bad gateway rather
+ * than being passed on partially populated.
+ */
 @Service
 public class PresenterDetailsServiceImpl implements PresenterDetailsService {
 
@@ -68,6 +75,7 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         this.formTypeGuard = formTypeGuard;
     }
 
+    /** {@inheritDoc} */
     @Override
     public ServiceResult<PresenterDetails> getPresenterDetails(final String userId, final String formType,
                                                                final String presenterType) {
@@ -106,6 +114,12 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         return ServiceResult.found(presenterDetails);
     }
 
+    /**
+     * Finds the exempt user whose email matches the user's account email.
+     *
+     * @throws PresenterNotExemptException if no exempt user matches the account email
+     * @throws ResponseStatusException if the account email cannot be retrieved
+     */
     private Exempt getExemptDetails(final String userId) {
         final String email;
         try {
@@ -124,6 +138,12 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         return exempt;
     }
 
+    /**
+     * Finds the user's ACSP membership and maps it to presenter details.
+     *
+     * @throws PresenterNotValidAcspException if the user has no membership, or the membership or ACSP is not active
+     * @throws ResponseStatusException with status 502 if the membership lacks required details
+     */
     private Acsp getAcspDetails(final String userId, final String passthroughToken) {
         final var membership = acspUserService.getAcspMembershipForUser(userId, passthroughToken)
             .filter(PresenterDetailsServiceImpl::isActiveMembershipOfActiveAcsp)
@@ -133,11 +153,19 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         return mapAcsp(membership);
     }
 
+    /**
+     * Reports whether both the user's membership and the ACSP itself are active.
+     */
     private static boolean isActiveMembershipOfActiveAcsp(final AcspMembership membership) {
         return membership.getMembershipStatus() == MembershipStatusEnum.ACTIVE
             && membership.getAcspStatus() == AcspStatusEnum.ACTIVE;
     }
 
+    /**
+     * Ensures the membership has the ACSP number and name and the user's email and display name.
+     *
+     * @throws ResponseStatusException with status 502 if any of them is blank
+     */
     private static void validateAcspDetails(final AcspMembership membership) {
         if (StringUtils.isAnyBlank(membership.getAcspNumber(), membership.getAcspName(),
             membership.getUserEmail(), membership.getUserDisplayName())) {
@@ -145,6 +173,12 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         }
     }
 
+    /**
+     * Retrieves the user's verified identity and active UVID and maps them to individual presenter details.
+     *
+     * @throws ResponseStatusException with status 502 if the identity or UVID lacks required details, or status
+     *     500 if the identity-verification URI is invalid
+     */
     private Individual getIndividual(final String userId, final boolean includeDateOfBirth) {
         try {
             final var identity = individualUserService.getIdentityByUserId(userId);
@@ -159,6 +193,9 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         }
     }
 
+    /**
+     * Maps a validated identity and UVID to individual presenter details.
+     */
     private static Individual mapIndividual(final Identity identity, final Uvid uvid,
                                             final boolean includeDateOfBirth) {
         final var currentName = identity.getCurrentName();
@@ -175,6 +212,9 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         return individual;
     }
 
+    /**
+     * Maps a validated membership to ACSP presenter details.
+     */
     private static Acsp mapAcsp(final AcspMembership membership) {
         final var acsp = new Acsp();
         acsp.setAcspCode(membership.getAcspNumber());
@@ -185,6 +225,11 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         return acsp;
     }
 
+    /**
+     * Ensures the identity has an ID, a date of birth, at least one forename and a surname.
+     *
+     * @throws ResponseStatusException with status 502 if any of them is missing
+     */
     @SuppressWarnings("java:S2589") // SDK @NotNull annotations do not validate API responses.
     private static void validateIdentityDetails(final Identity identity, final boolean includeDateOfBirth) {
         if (identity == null || StringUtils.isBlank(identity.getId())
@@ -199,6 +244,11 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         }
     }
 
+    /**
+     * Ensures the UVID is present and not blank.
+     *
+     * @throws ResponseStatusException with status 502 if it is missing
+     */
     private static void validateUvid(final Uvid uvid) {
         if (uvid == null || uvid.getUvid() == null || uvid.getUvid().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, INCOMPLETE_INDIVIDUAL_DETAILS_MESSAGE);

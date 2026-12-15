@@ -14,6 +14,10 @@ import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.client.InternalApiClientFactory;
 import uk.gov.companieshouse.presentersapi.service.AcspUserService;
 
+/**
+ * Retrieves ACSP memberships from the acsp-manage-users-api on behalf of the calling user, via the ERIC
+ * passthrough token.
+ */
 @Service
 public class AcspUserServiceImpl implements AcspUserService {
 
@@ -25,6 +29,7 @@ public class AcspUserServiceImpl implements AcspUserService {
         this.logger = logger;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<AcspMembership> getAcspMembershipForUser(final String userId, final String passthroughToken) {
         final Map<String, Object> logMap = Map.of("user_id", userId);
@@ -51,6 +56,14 @@ public class AcspUserServiceImpl implements AcspUserService {
         }
     }
 
+    /**
+     * Calls the acsp-manage-users-api for the memberships of the user identified by the passthrough token,
+     * excluding removed memberships.
+     *
+     * @return the memberships, or {@code null} if the response carries no data
+     * @throws URIValidationException if the request URI is invalid
+     * @throws IOException if the API client cannot be created or the request fails
+     */
     private AcspMembershipsList getUserAcspMembershipsExcludingRemoved(
         final String passthroughToken) throws URIValidationException, IOException  {
             return apiClientFactory.create(passthroughToken)

@@ -10,6 +10,9 @@ import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
 import uk.gov.companieshouse.service.ServiceResult;
 
+/**
+ * Looks up exempt users from the in-memory {@link ExemptUserCache}; no database queries are made per request.
+ */
 @Service
 public class ExemptUserServiceImpl implements ExemptUserService {
 
@@ -21,6 +24,7 @@ public class ExemptUserServiceImpl implements ExemptUserService {
         this.logger = logger;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<ExemptUserDao> getExemptUserByEmail(final String email) {
         final Map<String, Object> logMap = Map.of("email", email);
@@ -33,6 +37,7 @@ public class ExemptUserServiceImpl implements ExemptUserService {
         return exemptUser;
     }
 
+    /** {@inheritDoc} */
     @Override
     public ServiceResult<Exempt> getExemptUserDetails(final String email) {
         return getExemptUserByEmail(email)
@@ -41,6 +46,7 @@ public class ExemptUserServiceImpl implements ExemptUserService {
                 .orElseGet(ServiceResult::notFound);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<ExemptUserDao> getExemptUserById(final String id) {
         final Map<String, Object> logMap = Map.of("id", id);
@@ -53,16 +59,21 @@ public class ExemptUserServiceImpl implements ExemptUserService {
         return exemptUser;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isExemptUserByEmail(final String email) {
         return exemptUserCache.findByEmail(email).isPresent();
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isExemptUserById(final String id) {
         return exemptUserCache.findById(id).isPresent();
     }
 
+    /**
+     * Maps an exempt user record to the exempt presenter details returned by the API.
+     */
     private Exempt mapExemptUserDaoToExempt(final ExemptUserDao exemptUserDao) {
         final var exempt = new Exempt();
         exempt.setEmail(exemptUserDao.getEmail());

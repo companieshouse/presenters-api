@@ -43,6 +43,14 @@ public final class RequestHelper {
         return userId;
     }
 
+    /**
+     * Retrieves a required header from the given request.
+     *
+     * @param request the request to read the header from
+     * @param headerName the name of the required header
+     * @return the header value
+     * @throws ResponseStatusException with status 400 if the header is missing or blank
+     */
     public static String requireHeader(HttpServletRequest request, String headerName) {
         String value = request.getHeader(headerName);
         if (value == null || value.isBlank()) {

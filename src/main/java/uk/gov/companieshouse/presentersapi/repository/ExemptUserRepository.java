@@ -4,13 +4,11 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 
-import java.util.Optional;
-
+/**
+ * MongoDB access to exempt users. Request handling reads exempt users through {@code ExemptUserCache} rather than
+ * querying this repository directly.
+ */
 @Repository
 public interface ExemptUserRepository extends MongoRepository<ExemptUserDao, String> {
-
-    Optional<ExemptUserDao> findByEmail(String email);
-
-    boolean existsByEmail(String email);
 
 }

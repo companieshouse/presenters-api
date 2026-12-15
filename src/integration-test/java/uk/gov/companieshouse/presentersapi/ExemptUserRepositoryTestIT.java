@@ -54,16 +54,11 @@ class ExemptUserRepositoryTestIT {
     }
 
     @Test
-    void getsExemptUserByEmail() {
-        String exemptUserTestEmail = savedExemptUsers.getFirst().getEmail();
-        Optional<ExemptUserDao> exemptUser = repository.findByEmail(exemptUserTestEmail);
-
-        assertThat(exemptUser)
-                .isNotNull()
-                .isPresent()
-                .get()
+    void getsAllExemptUsers() {
+        assertThat(repository.findAll())
                 .extracting(ExemptUserDao::getEmail)
-                .isEqualTo(exemptUserTestEmail);
+                .containsExactlyInAnyOrderElementsOf(
+                        savedExemptUsers.stream().map(ExemptUserDao::getEmail).toList());
     }
 
     @Test
@@ -76,13 +71,6 @@ class ExemptUserRepositoryTestIT {
                 .get()
                 .extracting(ExemptUserDao::getId)
                 .isEqualTo(objectId);
-    }
-
-    @Test
-    void noSuchExemptUserByEmail() {
-        String email = "";
-        Optional<ExemptUserDao> result = repository.findByEmail(email);
-        assertThat(result).isEmpty();
     }
 
     @Test

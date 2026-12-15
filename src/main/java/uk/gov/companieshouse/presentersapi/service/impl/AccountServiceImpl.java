@@ -12,6 +12,9 @@ import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.client.InternalApiClientFactory;
 import uk.gov.companieshouse.presentersapi.service.AccountService;
 
+/**
+ * Retrieves account user details from the Accounts API using API key authentication.
+ */
 @Service
 public class AccountServiceImpl implements AccountService {
 
@@ -27,6 +30,16 @@ public class AccountServiceImpl implements AccountService {
     }
 
 
+    /**
+     * Retrieves an account user from the Accounts API.
+     *
+     * @param userId the CHS user ID of the account user, also used for logging
+     * @return the account user
+     * @throws URIValidationException if the generated user URI is invalid
+     * @throws org.springframework.web.server.ResponseStatusException with status 502 if the Accounts API client is
+     *     not configured, or with the status returned by the Accounts API (or 502 if that status is not a valid HTTP
+     *     status) if the request fails
+     */
     public User getUserById(final String userId) throws URIValidationException {
         final Map<String, Object> logMap = Map.of(USER_ID, userId);
         try {
@@ -53,6 +66,7 @@ public class AccountServiceImpl implements AccountService {
         }
 	}
 
+    /** {@inheritDoc} */
     @Override
     public String getUserEmailByUserId(final String userId)
             throws URIValidationException {
@@ -65,6 +79,10 @@ public class AccountServiceImpl implements AccountService {
         return user.getEmail();
     }
 
+    /**
+     * Converts the status code returned by the Accounts API to an HTTP status, falling back to 502 if it is not a
+     * valid HTTP status code.
+     */
     private HttpStatusCode toHttpStatusCode(final ApiErrorResponseException exception, final String userId) {
         try {
             return HttpStatusCode.valueOf(exception.getStatusCode());

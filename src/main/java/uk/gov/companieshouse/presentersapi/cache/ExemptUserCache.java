@@ -39,11 +39,21 @@ public class ExemptUserCache {
         this.clock = clock;
     }
 
+    /**
+     * Loads the exempt user collection when the bean is initialised.
+     *
+     * @throws RuntimeException if the collection cannot be read, which prevents the service from starting
+     */
     @PostConstruct
     public void loadOnStartup() {
         load();
     }
 
+    /**
+     * Reloads the exempt user collection on a fixed schedule, configured by
+     * {@code exempt-user.cache.refresh-interval-ms} (default 15 minutes). If the reload fails, the failure is
+     * logged and the previously loaded data continues to be used.
+     */
     @Scheduled(fixedRateString = "${exempt-user.cache.refresh-interval-ms:900000}",
             initialDelayString = "${exempt-user.cache.refresh-interval-ms:900000}")
     public void refresh() {
@@ -55,14 +65,31 @@ public class ExemptUserCache {
         }
     }
 
+    /**
+     * Finds an exempt user in the most recently loaded snapshot by exact email match.
+     *
+     * @param email the email address to look up; may be {@code null}
+     * @return the exempt user, or empty if there is no match or the email is {@code null}
+     */
     public Optional<ExemptUserDao> findByEmail(final String email) {
         return email == null ? Optional.empty() : Optional.ofNullable(snapshot.get().byEmail().get(email));
     }
 
+    /**
+     * Finds an exempt user in the most recently loaded snapshot by record ID.
+     *
+     * @param id the record ID to look up; may be {@code null}
+     * @return the exempt user, or empty if there is no match or the ID is {@code null}
+     */
     public Optional<ExemptUserDao> findById(final String id) {
         return id == null ? Optional.empty() : Optional.ofNullable(snapshot.get().byId().get(id));
     }
 
+    /**
+     * Reads every exempt user and atomically replaces the held data with an immutable snapshot indexed by email
+     * and by ID. Records without an ID or email are omitted from the respective index; where several records share
+     * an email, the first loaded is kept and an error is logged.
+     */
     private void load() {
         final Map<String, ExemptUserDao> byEmail = new HashMap<>();
         final Map<String, ExemptUserDao> byId = new HashMap<>();
