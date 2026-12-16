@@ -12,6 +12,7 @@ import uk.gov.companieshouse.api.interceptor.TokenPermissionsInterceptor;
 import uk.gov.companieshouse.api.util.security.Permission;
 import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.interceptor.RequestLoggingInterceptor;
+import uk.gov.companieshouse.presentersapi.interceptor.InternalOrOAuth2AuthorisationInterceptor;
 
 /**
  * Configuration class for setting up interceptors in the application.
@@ -35,6 +36,7 @@ public class InterceptorConfig implements WebMvcConfigurer {
     public void addInterceptors(final @NonNull InterceptorRegistry registry) {
         addLoggingInterceptor(registry);
         addInternalUserInterceptor(registry);
+        addValidationAuthorisationInterceptor(registry);
         addTokenPermissionsInterceptor(registry);
         addRequestPermissionsInterceptor(registry);
     }
@@ -47,7 +49,13 @@ public class InterceptorConfig implements WebMvcConfigurer {
 
     private void addInternalUserInterceptor(final @NonNull InterceptorRegistry registry) {
         registry.addInterceptor(internalAppUserInterceptor())
-                .addPathPatterns(VALIDATION_PATH, EXEMPT_USER_PATH)
+                .addPathPatterns(EXEMPT_USER_PATH)
+                .order(1);
+    }
+
+    private void addValidationAuthorisationInterceptor(final @NonNull InterceptorRegistry registry) {
+        registry.addInterceptor(alternativeAuthorisationInterceptor())
+                .addPathPatterns(VALIDATION_PATH)
                 .order(1);
     }
 
@@ -60,11 +68,11 @@ public class InterceptorConfig implements WebMvcConfigurer {
     private void addRequestPermissionsInterceptor(final @NonNull InterceptorRegistry registry) {
         // Both user_profile and acsp_associations permissions are required
         registry
-            .addInterceptor(userProfileInterceptor(httpGetWithReadPermissionsMapping()))
+            .addInterceptor(userProfileInterceptor())
             .addPathPatterns(PRESENTER_TYPES_PATH, PRESENTER_DETAILS_PATH)
             .order(3);
         registry
-            .addInterceptor(acspAssociationsInterceptor(httpGetWithReadPermissionsMapping()))
+            .addInterceptor(acspAssociationsInterceptor())
             .addPathPatterns(PRESENTER_TYPES_PATH, PRESENTER_DETAILS_PATH)
             .order(4);
     }
@@ -85,13 +93,25 @@ public class InterceptorConfig implements WebMvcConfigurer {
     }
 
     @Bean("chsUserProfileInterceptor")
-    public MappablePermissionsInterceptor userProfileInterceptor(final @NonNull PermissionsMapping permissionsMapping) {
-        return new MappablePermissionsInterceptor(Permission.Key.USER_PROFILE, permissionsMapping);
+    public MappablePermissionsInterceptor userProfileInterceptor() {
+        return new MappablePermissionsInterceptor(Permission.Key.USER_PROFILE, httpGetWithReadPermissionsMapping());
     }
 
     @Bean("chsAcspAssociationsInterceptor")
-    public MappablePermissionsInterceptor acspAssociationsInterceptor(final @NonNull PermissionsMapping permissionsMapping) {
-        return new MappablePermissionsInterceptor(Permission.Key.ACSP_ASSOCIATIONS, permissionsMapping);
+    public MappablePermissionsInterceptor acspAssociationsInterceptor() {
+        return new MappablePermissionsInterceptor(Permission.Key.ACSP_ASSOCIATIONS, httpGetWithReadPermissionsMapping());
+    }
+
+    @Bean("chsValidationAuthorisationInterceptor")
+    public InternalOrOAuth2AuthorisationInterceptor alternativeAuthorisationInterceptor() {
+        final var permissionsMapping = httpPostWithReadPermissionsMapping();
+        return new InternalOrOAuth2AuthorisationInterceptor(
+            internalAppUserInterceptor(),
+            tokenPermissionsInterceptor(),
+            new MappablePermissionsInterceptor(Permission.Key.USER_PROFILE, permissionsMapping),
+            new MappablePermissionsInterceptor(Permission.Key.ACSP_ASSOCIATIONS, permissionsMapping),
+            logger
+        );
     }
 
     @Bean("chsHttpGetWithReadPermissionsMapping")
@@ -100,6 +120,15 @@ public class InterceptorConfig implements WebMvcConfigurer {
                    .builder()
                    .defaultRequireNone()
                    .mappedRequireAnyOf("GET", Permission.Value.READ)
+                   .build();
+    }
+
+    @Bean("chsHttpPostWithReadPermissionsMapping")
+    public @NonNull PermissionsMapping httpPostWithReadPermissionsMapping() {
+        return PermissionsMapping
+                   .builder()
+                   .defaultRequireNone()
+                   .mappedRequireAnyOf("POST", Permission.Value.READ)
                    .build();
     }
 }
