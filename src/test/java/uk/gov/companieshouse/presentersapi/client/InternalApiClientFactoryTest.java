@@ -14,6 +14,7 @@ import java.io.IOException;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.web.context.request.RequestContextHolder;
 import uk.gov.companieshouse.api.InternalApiClient;
 import uk.gov.companieshouse.sdk.manager.ApiSdkManager;
 
@@ -23,6 +24,27 @@ class InternalApiClientFactoryTest {
     private static final String ACCOUNT_API_URL = "http://account.chs.local:4001";
     private static final String PASSTHROUGH_TOKEN =
             "{\"token_type\":\"Bearer\",\"access_token\":\"oauth2-token\"}";
+
+    @Test
+    void shouldDecodePassthroughTokenWhenCreatingClientWithRealSdkManager() {
+        final var requestContextFailure = new IllegalStateException("Request context reached");
+        final var factory = new InternalApiClientFactory(INTERNAL_API_URL, ACCOUNT_API_URL);
+
+        try (final var requestContext = mockStatic(RequestContextHolder.class)) {
+            requestContext.when(RequestContextHolder::currentRequestAttributes).thenThrow(requestContextFailure);
+
+            final var exception = assertThrows(IllegalStateException.class, () -> factory.create(PASSTHROUGH_TOKEN));
+
+            MatcherAssert.assertThat(exception, is(sameInstance(requestContextFailure)));
+        }
+    }
+
+    @Test
+    void shouldRejectMalformedPassthroughTokenWhenCreatingClientWithRealSdkManager() {
+        final var factory = new InternalApiClientFactory(INTERNAL_API_URL, ACCOUNT_API_URL);
+
+        assertThrows(IOException.class, () -> factory.create("{"));
+    }
 
     @Test
     void createsClientWithPassthroughTokenAndInternalBasePath() throws Exception {
