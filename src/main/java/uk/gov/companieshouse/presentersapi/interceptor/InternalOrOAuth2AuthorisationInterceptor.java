@@ -53,12 +53,22 @@ public class InternalOrOAuth2AuthorisationInterceptor implements HandlerIntercep
         if (!tokenPermissionsInterceptor.preHandle(request, response, handler)) {
             return false;
         }
-        final var authorised = userProfileInterceptor.preHandle(request, response, handler)
-            && acspAssociationsInterceptor.preHandle(request, response, handler);
-        if (!authorised) {
-            tokenPermissionsInterceptor.postHandle(request, response, handler, null);
+        // Keep cleanup failures suppressed when a permission check has already failed.
+        final var cleanup = new AutoCloseable() {
+            private boolean authorised;
+
+            @Override
+            public void close() throws Exception {
+                if (!authorised) {
+                    tokenPermissionsInterceptor.postHandle(request, response, handler, null);
+                }
+            }
+        };
+        try (cleanup) {
+            cleanup.authorised = userProfileInterceptor.preHandle(request, response, handler)
+                && acspAssociationsInterceptor.preHandle(request, response, handler);
+            return cleanup.authorised;
         }
-        return authorised;
     }
 
     @Override

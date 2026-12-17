@@ -3,12 +3,15 @@ package uk.gov.companieshouse.presentersapi.interceptor;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.arrayContaining;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -145,6 +148,7 @@ class InternalOrOAuth2AuthorisationInterceptorTest {
         when(acspAssociationsInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
 
         assertThat(interceptor.preHandle(request, response, HANDLER), is(true));
+        verify(tokenPermissionsInterceptor, never()).postHandle(request, response, HANDLER, null);
         interceptor.afterCompletion(request, response, HANDLER, null);
 
         verify(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
@@ -185,7 +189,7 @@ class InternalOrOAuth2AuthorisationInterceptorTest {
     }
 
     @Test
-    void shouldPropagatePermissionFailureWhenOAuth2RequestIsProcessed() throws Exception {
+    void shouldCleanUpAndPropagateFailureWhenUserProfilePermissionCheckThrows() throws Exception {
         setOAuth2Identity();
         when(tokenPermissionsInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
         final var failure = new IllegalStateException("Permission check failed");
@@ -195,6 +199,74 @@ class InternalOrOAuth2AuthorisationInterceptorTest {
             () -> interceptor.preHandle(request, response, HANDLER));
 
         assertThat(exception, is(sameInstance(failure)));
+        verify(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
+        verifyNoInteractions(internalUserInterceptor, acspAssociationsInterceptor);
+    }
+
+    @Test
+    void shouldCleanUpAndPropagateFailureWhenAcspAssociationsPermissionCheckThrows() throws Exception {
+        setOAuth2Identity();
+        when(tokenPermissionsInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
+        when(userProfileInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
+        final var failure = new IllegalStateException("ACSP permission check failed");
+        when(acspAssociationsInterceptor.preHandle(request, response, HANDLER)).thenThrow(failure);
+
+        final var exception = assertThrows(IllegalStateException.class,
+            () -> interceptor.preHandle(request, response, HANDLER));
+
+        assertThat(exception, is(sameInstance(failure)));
+        verify(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
+        verifyNoInteractions(internalUserInterceptor);
+    }
+
+    @Test
+    void shouldPreservePermissionFailureWhenCleanupAlsoThrows() throws Exception {
+        setOAuth2Identity();
+        when(tokenPermissionsInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
+        final var failure = new IllegalStateException("Permission check failed");
+        final var cleanupFailure = new IllegalStateException("Token permission cleanup failed");
+        when(userProfileInterceptor.preHandle(request, response, HANDLER)).thenThrow(failure);
+        doThrow(cleanupFailure).when(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
+
+        final var exception = assertThrows(IllegalStateException.class,
+            () -> interceptor.preHandle(request, response, HANDLER));
+
+        assertThat(exception, is(sameInstance(failure)));
+        assertThat(exception.getSuppressed(), is(arrayContaining(sameInstance(cleanupFailure))));
+        verify(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
+        verifyNoInteractions(internalUserInterceptor, acspAssociationsInterceptor);
+    }
+
+    @Test
+    void shouldPreservePermissionFailureWhenCleanupThrowsCheckedException() throws Exception {
+        setOAuth2Identity();
+        when(tokenPermissionsInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
+        final var failure = new IllegalStateException("Permission check failed");
+        final var cleanupFailure = new IOException("Token permission cleanup failed");
+        when(userProfileInterceptor.preHandle(request, response, HANDLER)).thenThrow(failure);
+        doThrow(cleanupFailure).when(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
+
+        final var exception = assertThrows(IllegalStateException.class,
+            () -> interceptor.preHandle(request, response, HANDLER));
+
+        assertThat(exception, is(sameInstance(failure)));
+        assertThat(exception.getSuppressed(), is(arrayContaining(sameInstance(cleanupFailure))));
+        verify(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
+        verifyNoInteractions(internalUserInterceptor, acspAssociationsInterceptor);
+    }
+
+    @Test
+    void shouldCleanUpAndPropagateErrorWhenPermissionCheckFails() throws Exception {
+        setOAuth2Identity();
+        when(tokenPermissionsInterceptor.preHandle(request, response, HANDLER)).thenReturn(true);
+        final var failure = new AssertionError("Permission check failed");
+        when(userProfileInterceptor.preHandle(request, response, HANDLER)).thenThrow(failure);
+
+        final var error = assertThrows(AssertionError.class,
+            () -> interceptor.preHandle(request, response, HANDLER));
+
+        assertThat(error, is(sameInstance(failure)));
+        verify(tokenPermissionsInterceptor).postHandle(request, response, HANDLER, null);
         verifyNoInteractions(internalUserInterceptor, acspAssociationsInterceptor);
     }
 
