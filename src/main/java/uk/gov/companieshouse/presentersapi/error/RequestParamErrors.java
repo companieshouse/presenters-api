@@ -12,6 +12,7 @@ import uk.gov.companieshouse.service.rest.err.Err;
 public final class RequestParamErrors {
 
     static final String FORM_TYPE_PARAM = "form_type";
+    static final String PRESENTER_TYPE_PARAM = "presenter_type";
     static final String REJECTED_KEY = "rejected";
     static final String FORM_GROUP_KEY = "form_group";
 
@@ -43,5 +44,21 @@ public final class RequestParamErrors {
         return GuardErrors.invalid(ErrorLocation.QUERY, FORM_TYPE_PARAM,
                                    ErrorMessages.FORM_TYPE_NOT_SUPPORTED.formatted(formType, formGroup),
             Map.of(REJECTED_KEY, formType, FORM_GROUP_KEY, formGroup));
+    }
+
+    /**
+     * @return an error for a missing presenter type query parameter, with no rejected value
+     */
+    public static Err presenterTypeRequired() {
+        return GuardErrors.invalid(ErrorLocation.QUERY, PRESENTER_TYPE_PARAM, ErrorMessages.PRESENTER_TYPE_REQUIRED);
+    }
+
+    /**
+     * @param rejected the presenter type code that was not recognised
+     * @return an error for an unknown presenter type query parameter, carrying the rejected value
+     */
+    public static Err presenterTypeInvalid(final String rejected) {
+        return GuardErrors.invalid(ErrorLocation.QUERY, PRESENTER_TYPE_PARAM, ErrorMessages.PRESENTER_TYPE_INVALID,
+            Map.of(REJECTED_KEY, rejected));
     }
 }
