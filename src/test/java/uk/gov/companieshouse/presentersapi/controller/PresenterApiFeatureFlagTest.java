@@ -28,6 +28,7 @@ import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.config.ResponseEntityFactoryConfig;
 import uk.gov.companieshouse.presentersapi.data.bimaps.FormGroupFormTypeBiMap;
 import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
+import uk.gov.companieshouse.presentersapi.guard.PresenterTypeGuard;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
 import uk.gov.companieshouse.presentersapi.service.PresenterDetailsService;
 import uk.gov.companieshouse.presentersapi.service.PresenterTypesService;
@@ -139,7 +140,7 @@ class PresenterApiFeatureFlagTest {
     @EnableWebMvc
     @Import({PresenterDetailsControllerImpl.class, PresenterTypesControllerImpl.class,
         PresenterValidationControllerImpl.class, ExemptUserControllerImpl.class,
-        ResponseEntityFactoryConfig.class, FormTypeGuard.class})
+        ResponseEntityFactoryConfig.class, FormTypeGuard.class, PresenterTypeGuard.class})
     static class ControllerConfiguration {
     }
 }
