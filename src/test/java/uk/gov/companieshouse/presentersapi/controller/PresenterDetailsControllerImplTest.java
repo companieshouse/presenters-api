@@ -9,11 +9,14 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -114,20 +117,12 @@ class PresenterDetailsControllerImplTest {
         verify(presenterDetailsService).getPresenterDetails(userId, FormType.AD01, presenterType);
     }
 
-    @Test
-    @DisplayName("should return HTTP 400 and not call the service when form type is invalid")
-    void shouldRejectInvalidFormTypeBeforeCallingService() {
-        final var response = controller.getPresenterDetails("unknown-form", "officer-employee");
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        assertNotNull(response.getBody());
-        verifyNoInteractions(presenterDetailsService);
-    }
-
-    @Test
-    @DisplayName("should return HTTP 400 and not call the service when presenter type is invalid")
-    void shouldRejectInvalidPresenterTypeBeforeCallingService() {
-        final var response = controller.getPresenterDetails("AD01", "unknown-presenter");
+    @ParameterizedTest
+    @CsvSource({"unknown-form, officer-employee", "AD01, unknown-presenter"})
+    @DisplayName("should return HTTP 400 and not call the service for an invalid form or presenter type")
+    void shouldRejectInvalidFormOrPresenterTypeBeforeCallingService(
+        final String formType, final String presenterType) {
+        final var response = controller.getPresenterDetails(formType, presenterType);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
