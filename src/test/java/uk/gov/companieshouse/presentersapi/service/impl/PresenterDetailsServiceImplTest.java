@@ -57,7 +57,7 @@ import uk.gov.companieshouse.presentersapi.model.domain.PresenterStatements;
 import uk.gov.companieshouse.presentersapi.service.AccountService;
 import uk.gov.companieshouse.presentersapi.service.AcspUserService;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
-import uk.gov.companieshouse.presentersapi.service.IndividualUserService;
+import uk.gov.companieshouse.presentersapi.service.IdentityVerificationService;
 import uk.gov.companieshouse.presentersapi.service.PresenterTypeMatrixService;
 import uk.gov.companieshouse.presentersapi.service.StatementTypeMatrixService;
 
@@ -75,7 +75,7 @@ class PresenterDetailsServiceImplTest {
     @Mock
     private StatementTypeMatrixService statementTypeMatrixService;
     @Mock
-    private IndividualUserService individualUserService;
+    private IdentityVerificationService identityVerificationService;
     @Mock
     private AcspUserService acspUserService;
     @Mock
@@ -98,7 +98,7 @@ class PresenterDetailsServiceImplTest {
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         final var formTypeGuard = new FormTypeGuard(formGroupFormTypeBiMap);
         service = new PresenterDetailsServiceImpl(
-            statementTypeMatrixService, individualUserService, acspUserService, accountService, exemptUserService,
+            statementTypeMatrixService, identityVerificationService, acspUserService, accountService, exemptUserService,
             presenterTypeMatrixService, formTypeGuard);
     }
 
@@ -130,16 +130,16 @@ class PresenterDetailsServiceImplTest {
         assertNull(result.getIndividual().getDateOfBirth());
         assertNull(result.getAcsp());
         assertNull(result.getExempt());
-        verify(individualUserService).getIdentityByUserId(USER_ID);
-        verify(individualUserService).getActiveUvidByIdentityId(IDENTITY_ID);
+        verify(identityVerificationService).getIdentityByUserId(USER_ID);
+        verify(identityVerificationService).getActiveUvidByIdentityId(IDENTITY_ID);
     }
 
     @Test
     void shouldAcceptMissingDateOfBirthForSelfFiling() throws URIValidationException {
         givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
-        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
-        when(individualUserService.getActiveUvidByIdentityId(IDENTITY_ID))
+        when(identityVerificationService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
+        when(identityVerificationService.getActiveUvidByIdentityId(IDENTITY_ID))
             .thenReturn(new Uvid().uvid(PERSONAL_CODE));
 
         final var result = service.getPresenterDetails(
@@ -170,7 +170,7 @@ class PresenterDetailsServiceImplTest {
         assertThat(result.getAcsp().getPersonName().getForenames(), is(List.of()));
         assertThat(result.getAcsp().getPersonName().getSurname(), is("Not Provided"));
         verify(acspUserService).getAcspMembershipForUser(USER_ID, PASSTHROUGH_TOKEN);
-        verifyNoInteractions(individualUserService);
+        verifyNoInteractions(identityVerificationService);
     }
 
     @Test
@@ -249,7 +249,7 @@ class PresenterDetailsServiceImplTest {
         assertThat(result.getExempt().getOrganisationName(), is("Example Organisation"));
         assertThat(result.getExempt().getName(), is("Ada Lovelace"));
         assertThat(result.getExempt().getEmail(), is(USER_EMAIL));
-        verifyNoInteractions(individualUserService);
+        verifyNoInteractions(identityVerificationService);
     }
 
     @Test
@@ -296,8 +296,8 @@ class PresenterDetailsServiceImplTest {
 
         assertThat(result.getIndividual().getPersonalCode(), is(PERSONAL_CODE));
         assertThat(result.getIndividual().getVerificationId(), is(IDENTITY_ID));
-        verify(individualUserService).getIdentityByUserId(USER_ID);
-        verify(individualUserService).getActiveUvidByIdentityId(IDENTITY_ID);
+        verify(identityVerificationService).getIdentityByUserId(USER_ID);
+        verify(identityVerificationService).getActiveUvidByIdentityId(IDENTITY_ID);
     }
 
     @ParameterizedTest
@@ -323,7 +323,7 @@ class PresenterDetailsServiceImplTest {
         throws URIValidationException {
         givenPresenterTypes(presenterType);
         givenStatements(presenterType, emptyStatements());
-        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
+        when(identityVerificationService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
         final var presenterTypeCode = presenterType.code();
 
         final var exception = assertThrows(ResponseStatusException.class,
@@ -341,7 +341,7 @@ class PresenterDetailsServiceImplTest {
         assertThrows(PresenterTypeNotValidException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
 
-        verifyNoInteractions(individualUserService, statementTypeMatrixService);
+        verifyNoInteractions(identityVerificationService, statementTypeMatrixService);
     }
 
     @Test
@@ -352,7 +352,7 @@ class PresenterDetailsServiceImplTest {
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, "unsupported-type"));
 
         assertThat(exception.getMessage(), is("Presenter Type: unsupported-type"));
-        verifyNoInteractions(individualUserService, statementTypeMatrixService);
+        verifyNoInteractions(identityVerificationService, statementTypeMatrixService);
     }
 
     @Test
@@ -360,7 +360,7 @@ class PresenterDetailsServiceImplTest {
         givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
         final var cause = new URIValidationException("Invalid URI");
-        when(individualUserService.getIdentityByUserId(USER_ID)).thenThrow(cause);
+        when(identityVerificationService.getIdentityByUserId(USER_ID)).thenThrow(cause);
         final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF.code();
 
         final var exception = assertThrows(ResponseStatusException.class,
@@ -376,7 +376,7 @@ class PresenterDetailsServiceImplTest {
         throws URIValidationException {
         givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
-        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(identity);
+        when(identityVerificationService.getIdentityByUserId(USER_ID)).thenReturn(identity);
         final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF.code();
 
         final var exception = assertThrows(ResponseStatusException.class,
@@ -392,8 +392,8 @@ class PresenterDetailsServiceImplTest {
         throws URIValidationException {
         givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
-        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity());
-        when(individualUserService.getActiveUvidByIdentityId(IDENTITY_ID)).thenReturn(uvid);
+        when(identityVerificationService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity());
+        when(identityVerificationService.getActiveUvidByIdentityId(IDENTITY_ID)).thenReturn(uvid);
         final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF.code();
 
         final var exception = assertThrows(ResponseStatusException.class,
@@ -419,7 +419,7 @@ class PresenterDetailsServiceImplTest {
 
         assertThat(exception.getStatusCode(), is(HttpStatus.BAD_REQUEST));
         assertThat(exception.getReason(), is("Missing required header: ERIC-Access-Token"));
-        verifyNoInteractions(acspUserService, individualUserService);
+        verifyNoInteractions(acspUserService, identityVerificationService);
     }
 
     private static Stream<Arguments> incompleteIdentities() {
@@ -473,8 +473,8 @@ class PresenterDetailsServiceImplTest {
     }
 
     private void givenIdentityDetails() throws URIValidationException {
-        when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity());
-        when(individualUserService.getActiveUvidByIdentityId(IDENTITY_ID))
+        when(identityVerificationService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity());
+        when(identityVerificationService.getActiveUvidByIdentityId(IDENTITY_ID))
             .thenReturn(new Uvid().uvid(PERSONAL_CODE));
     }
 

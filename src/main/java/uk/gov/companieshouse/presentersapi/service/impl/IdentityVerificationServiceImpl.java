@@ -14,13 +14,13 @@ import uk.gov.companieshouse.api.identityverification.model.Uvid;
 import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.presentersapi.client.InternalApiClientFactory;
 import uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException;
-import uk.gov.companieshouse.presentersapi.service.IndividualUserService;
+import uk.gov.companieshouse.presentersapi.service.IdentityVerificationService;
 
 /**
  * Retrieves individual identity and active personal code details from the identity-verification API.
  */
 @Service
-public class IndividualUserServiceImpl implements IndividualUserService {
+public class IdentityVerificationServiceImpl implements IdentityVerificationService {
 
     private static final String IDENTITY_BY_USER_ID_URI = "/verification/identities";
     private static final String UVIDS_BY_IDENTITY_ID_URI = "/verification/identities/%s/uvids";
@@ -34,7 +34,7 @@ public class IndividualUserServiceImpl implements IndividualUserService {
      * @param apiClientFactory factory for identity-verification API clients
      * @param logger logger for lookup results and errors
      */
-    public IndividualUserServiceImpl(InternalApiClientFactory apiClientFactory, Logger logger) {
+    public IdentityVerificationServiceImpl(InternalApiClientFactory apiClientFactory, Logger logger) {
         this.apiClientFactory = apiClientFactory;
         this.logger = logger;
     }

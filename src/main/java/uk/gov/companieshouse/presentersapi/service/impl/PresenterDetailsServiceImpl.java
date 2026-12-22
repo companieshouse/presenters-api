@@ -29,7 +29,7 @@ import uk.gov.companieshouse.presentersapi.guard.Guarded;
 import uk.gov.companieshouse.presentersapi.service.AccountService;
 import uk.gov.companieshouse.presentersapi.service.AcspUserService;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
-import uk.gov.companieshouse.presentersapi.service.IndividualUserService;
+import uk.gov.companieshouse.presentersapi.service.IdentityVerificationService;
 import uk.gov.companieshouse.presentersapi.service.PresenterDetailsService;
 import uk.gov.companieshouse.presentersapi.service.PresenterTypeMatrixService;
 import uk.gov.companieshouse.presentersapi.service.StatementTypeMatrixService;
@@ -52,7 +52,7 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
         "ACSP manage users API returned incomplete membership details";
 
     private final StatementTypeMatrixService statementTypeMatrixService;
-    private final IndividualUserService individualUserService;
+    private final IdentityVerificationService identityVerificationService;
     private final AcspUserService acspUserService;
     private final AccountService accountService;
     private final ExemptUserService exemptUserService;
@@ -60,14 +60,14 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
     private final FormTypeGuard formTypeGuard;
 
     public PresenterDetailsServiceImpl(final StatementTypeMatrixService statementTypeMatrixService,
-                                       final IndividualUserService individualUserService,
+                                       final IdentityVerificationService identityVerificationService,
                                        final AcspUserService acspUserService,
                                        final AccountService accountService,
                                        final ExemptUserService exemptUserService,
                                        final PresenterTypeMatrixService presenterTypeMatrixService,
                                        final FormTypeGuard formTypeGuard) {
         this.statementTypeMatrixService = statementTypeMatrixService;
-        this.individualUserService = individualUserService;
+        this.identityVerificationService = identityVerificationService;
         this.acspUserService = acspUserService;
         this.accountService = accountService;
         this.exemptUserService = exemptUserService;
@@ -181,9 +181,9 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
      */
     private Individual getIndividual(final String userId, final boolean includeDateOfBirth) {
         try {
-            final var identity = individualUserService.getIdentityByUserId(userId);
+            final var identity = identityVerificationService.getIdentityByUserId(userId);
             validateIdentityDetails(identity, includeDateOfBirth);
-            final var uvid = individualUserService.getActiveUvidByIdentityId(identity.getId());
+            final var uvid = identityVerificationService.getActiveUvidByIdentityId(identity.getId());
             validateUvid(uvid);
 
             return mapIndividual(identity, uvid, includeDateOfBirth);

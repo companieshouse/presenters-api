@@ -7,7 +7,7 @@ import uk.gov.companieshouse.api.identityverification.model.Uvid;
 /**
  * Retrieves verified identity details through the private API SDK.
  */
-public interface IndividualUserService {
+public interface IdentityVerificationService {
 
     /**
      * Retrieves the identity associated with a Companies House user.

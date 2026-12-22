@@ -31,12 +31,12 @@ import uk.gov.companieshouse.presentersapi.client.InternalApiClientFactory;
 import uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException;
 import uk.gov.companieshouse.sdk.manager.ApiSdkManager;
 
-class IndividualUserServiceImplTest {
+class IdentityVerificationServiceImplTest {
 
     private static final String INTERNAL_API_URL = "http://api.chs.local:4001";
 
-    private static IndividualUserServiceImpl newService() {
-        return new IndividualUserServiceImpl(
+    private static IdentityVerificationServiceImpl newService() {
+        return new IdentityVerificationServiceImpl(
                 new InternalApiClientFactory(INTERNAL_API_URL, "http://account.chs.local:4001"), mock(Logger.class));
     }
 
@@ -58,7 +58,7 @@ class IndividualUserServiceImplTest {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
 
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             Identity identity = service.getIdentityByUserId("user-123");
 
@@ -83,7 +83,7 @@ class IndividualUserServiceImplTest {
 
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK).thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getIdentityByUserId("user-123"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
@@ -109,7 +109,7 @@ class IndividualUserServiceImplTest {
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getIdentityByUserId("user-123"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
@@ -156,7 +156,7 @@ class IndividualUserServiceImplTest {
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getIdentityByUserId("user-123"))
                     .isSameAs(uriException);
@@ -184,7 +184,7 @@ class IndividualUserServiceImplTest {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
 
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             Uvid uvid = service.getActiveUvidByIdentityId(
                     "identity-123");
@@ -211,7 +211,7 @@ class IndividualUserServiceImplTest {
 
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK).thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getActiveUvidByIdentityId(
                     "identity-123"))
@@ -238,7 +238,7 @@ class IndividualUserServiceImplTest {
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getActiveUvidByIdentityId("identity-123"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
@@ -301,7 +301,7 @@ class IndividualUserServiceImplTest {
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getActiveUvidByIdentityId("identity-123"))
                     .isSameAs(uriException);
@@ -325,7 +325,7 @@ class IndividualUserServiceImplTest {
         try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
             sdkManager.when(ApiSdkManager::getInternalSDK)
                     .thenReturn(apiClient);
-            IndividualUserServiceImpl service = newService();
+            IdentityVerificationServiceImpl service = newService();
 
             assertThatThrownBy(() -> service.getActiveUvidByIdentityId("identity-123"))
                     .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
