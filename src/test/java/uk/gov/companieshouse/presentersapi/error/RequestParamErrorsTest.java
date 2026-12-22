@@ -43,6 +43,28 @@ class RequestParamErrorsTest {
     }
 
     @Test
+    void shouldLocateRequiredPresenterTypeAtQueryParameterWithoutRejectedValueWhenMissing() {
+        final var err = RequestParamErrors.presenterTypeRequired();
+
+        assertThat(err.getLocation(), is("presenter_type"));
+        assertThat(err.getLocationType(), is(Err.LOCATION_TYPE_QUERY));
+        assertThat(err.getType(), is(Err.ERR_TYPE_VALIDATION));
+        assertThat(err.getError(), is(ErrorMessages.PRESENTER_TYPE_REQUIRED));
+        assertThat(err.getErrorValues(), is(Map.of()));
+    }
+
+    @Test
+    void shouldCarryRejectedValueAtQueryParameterWhenPresenterTypeInvalid() {
+        final var err = RequestParamErrors.presenterTypeInvalid("NOPE");
+
+        assertThat(err.getLocation(), is("presenter_type"));
+        assertThat(err.getLocationType(), is(Err.LOCATION_TYPE_QUERY));
+        assertThat(err.getType(), is(Err.ERR_TYPE_VALIDATION));
+        assertThat(err.getError(), is(ErrorMessages.PRESENTER_TYPE_INVALID));
+        assertThat(err.getErrorValues(), is(Map.of("rejected", "NOPE")));
+    }
+
+    @Test
     void shouldUseSameWordingAsBodyErrorsWhenFormTypeInvalidOrMissing() {
         assertThat(RequestParamErrors.formTypeRequired().getError(),
             is(RequestBodyErrors.formTypeRequired().getError()));

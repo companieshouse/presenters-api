@@ -5,8 +5,13 @@ import org.springframework.web.bind.annotation.RestController;
 import uk.gov.companieshouse.api.presenters.api.PresenterDetailsRequestApi;
 import uk.gov.companieshouse.api.presenters.model.PresenterDetails;
 import uk.gov.companieshouse.presentersapi.annotation.FeatureFlag;
+import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
+import uk.gov.companieshouse.presentersapi.guard.Guarded;
+import uk.gov.companieshouse.presentersapi.guard.PresenterTypeGuard;
 import uk.gov.companieshouse.presentersapi.service.PresenterDetailsService;
 import uk.gov.companieshouse.presentersapi.utils.RequestHelper;
+import uk.gov.companieshouse.service.ServiceResult;
+import uk.gov.companieshouse.service.rest.err.Errors;
 import uk.gov.companieshouse.service.rest.response.ChResponseBody;
 import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactory;
 
@@ -20,7 +25,7 @@ import uk.gov.companieshouse.service.rest.response.PluggableResponseEntityFactor
  * <p>HTTP status semantics:
  * <ul>
  *     <li>{@code 200}: the presenter details and permitted statements were found.</li>
- *     <li>{@code 400}: the form type is missing or unknown, the presenter type is unknown.</li>
+ *     <li>{@code 400}: the form type or presenter type is missing or unknown.</li>
  *     <li>{@code 401}: the request is not made by an OAuth2 user.</li>
  *     <li>{@code 422}: the presenter type is not valid for the form type, or the user does not qualify as that
  *     presenter type (not an exempt user, or not an active member of an active ACSP).</li>
@@ -34,10 +39,16 @@ public class PresenterDetailsControllerImpl implements PresenterDetailsRequestAp
 
     private final PresenterDetailsService presenterDetailsService;
     private final PluggableResponseEntityFactory responseEntityFactory;
+    private final FormTypeGuard formTypeGuard;
+    private final PresenterTypeGuard presenterTypeGuard;
 
-    public PresenterDetailsControllerImpl(final PresenterDetailsService presenterDetailsService, final PluggableResponseEntityFactory responseEntityFactory) {
+    public PresenterDetailsControllerImpl(final PresenterDetailsService presenterDetailsService,
+        final PluggableResponseEntityFactory responseEntityFactory, final FormTypeGuard formTypeGuard,
+        final PresenterTypeGuard presenterTypeGuard) {
         this.presenterDetailsService = presenterDetailsService;
         this.responseEntityFactory = responseEntityFactory;
+        this.formTypeGuard = formTypeGuard;
+        this.presenterTypeGuard = presenterTypeGuard;
     }
 
     /**
@@ -53,9 +64,17 @@ public class PresenterDetailsControllerImpl implements PresenterDetailsRequestAp
     @Override
     public ResponseEntity<ChResponseBody<PresenterDetails>> getPresenterDetails(final String formType, final String presenterType) {
 
+        final var guardedFormType = formTypeGuard.fromQuery(formType);
+        final var guardedPresenterType = presenterTypeGuard.fromQuery(presenterType);
+        final Errors errors = Guarded.combinedErrors(guardedFormType, guardedPresenterType);
+        if (errors.hasErrors()) {
+            return responseEntityFactory.createResponse(ServiceResult.invalid(errors));
+        }
+
         final var userId = RequestHelper.getChsUserId();
 
-        final var serviceResult = presenterDetailsService.getPresenterDetails(userId, formType, presenterType);
+        final var serviceResult = presenterDetailsService.getPresenterDetails(
+            userId, guardedFormType.value(), guardedPresenterType.value());
 
         return responseEntityFactory.createResponse(serviceResult);
     }
