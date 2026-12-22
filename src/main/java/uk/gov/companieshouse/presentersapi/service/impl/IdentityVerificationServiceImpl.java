@@ -1,6 +1,5 @@
 package uk.gov.companieshouse.presentersapi.service.impl;
 
-import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -81,7 +80,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
      * @return the active UVID returned by the identity-verification API
      * @throws URIValidationException if the UVID lookup URI is invalid
      * @throws PresenterNotVerifiedException if the API returns HTTP 404 or no active UVIDs
-     * @throws ResponseStatusException with HTTP 502 if the returned UVID list is null, HTTP 422
+     * @throws ResponseStatusException with HTTP 502 if the response payload or UVID list is null, HTTP 422
      *         if it contains more than one UVID, or the downstream status for other API errors
      */
     @Override
@@ -90,17 +89,17 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
         Map<String, Object> logMap = Map.of("identity_id", identityId);
         try {
             InternalApiClient apiClient = apiClientFactory.create();
-            List<Uvid> activeUvids = apiClient.privateIdentityVerificationResourceHandler()
+            final var uvidResponse = apiClient.privateIdentityVerificationResourceHandler()
                     .findUvidsByIdentityId(UVIDS_BY_IDENTITY_ID_URI.formatted(identityId), true)
                     .execute()
-                    .getData()
                     .getData();
 
-            if (activeUvids == null) {
+            if (uvidResponse == null || uvidResponse.getData() == null) {
                 logger.error("Identity-verification returned an incomplete personal code response", logMap);
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "Identity-verification returned incomplete personal code details");
             }
+            final var activeUvids = uvidResponse.getData();
             if (activeUvids.isEmpty()) {
                 logger.error("No active personal code was found for the identity", logMap);
                 throw new PresenterNotVerifiedException("User does not have an active personal code");

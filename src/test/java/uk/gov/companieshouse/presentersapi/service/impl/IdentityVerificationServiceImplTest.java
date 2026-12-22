@@ -2,6 +2,9 @@ package uk.gov.companieshouse.presentersapi.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -272,6 +275,29 @@ class IdentityVerificationServiceImplTest {
     @Test
     void returnsBadGatewayWhenActiveUvidListIsNull() throws Exception {
         assertActiveUvidListReturnsStatus(null, HttpStatus.BAD_GATEWAY);
+    }
+
+    @Test
+    void shouldReturnBadGatewayWhenUvidResponsePayloadIsNull() throws Exception {
+        final var apiClient = mock(InternalApiClient.class);
+        final var handler = mock(PrivateIdentityVerificationResourceHandler.class);
+        final var request = mock(PrivateFindUvidsByIdentityIdGet.class);
+        final var response = new ApiResponse<PrivateUvidListApi>(200, Map.of(), null);
+
+        when(apiClient.privateIdentityVerificationResourceHandler()).thenReturn(handler);
+        when(handler.findUvidsByIdentityId(
+                "/verification/identities/identity-123/uvids", true)).thenReturn(request);
+        when(request.execute()).thenReturn(response);
+
+        try (MockedStatic<ApiSdkManager> sdkManager = mockStatic(ApiSdkManager.class)) {
+            sdkManager.when(ApiSdkManager::getInternalSDK).thenReturn(apiClient);
+            final var service = newService();
+
+            final var exception = assertThrows(ResponseStatusException.class,
+                    () -> service.getActiveUvidByIdentityId("identity-123"));
+            assertThat(exception.getStatusCode(), is(HttpStatus.BAD_GATEWAY));
+            assertThat(exception.getReason(), is("Identity-verification returned incomplete personal code details"));
+        }
     }
 
     @Test
