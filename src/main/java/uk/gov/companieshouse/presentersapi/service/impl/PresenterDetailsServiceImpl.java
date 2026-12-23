@@ -19,13 +19,11 @@ import uk.gov.companieshouse.api.presenters.model.Exempt;
 import uk.gov.companieshouse.api.presenters.model.Individual;
 import uk.gov.companieshouse.api.presenters.model.PersonName;
 import uk.gov.companieshouse.api.presenters.model.PresenterDetails;
+import uk.gov.companieshouse.presentersapi.data.enums.FormType;
 import uk.gov.companieshouse.presentersapi.data.enums.PresenterType;
 import uk.gov.companieshouse.presentersapi.exception.PresenterNotExemptException;
 import uk.gov.companieshouse.presentersapi.exception.PresenterNotValidAcspException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotFoundException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotValidException;
-import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
-import uk.gov.companieshouse.presentersapi.guard.Guarded;
+import uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException;
 import uk.gov.companieshouse.presentersapi.service.AccountService;
 import uk.gov.companieshouse.presentersapi.service.AcspUserService;
 import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
@@ -35,6 +33,8 @@ import uk.gov.companieshouse.presentersapi.service.PresenterTypeMatrixService;
 import uk.gov.companieshouse.presentersapi.service.StatementTypeMatrixService;
 import uk.gov.companieshouse.presentersapi.utils.RequestHelper;
 import uk.gov.companieshouse.service.ServiceResult;
+import uk.gov.companieshouse.service.rest.err.Err;
+import uk.gov.companieshouse.service.rest.err.Errors;
 
 /**
  * Resolves presenter details by combining the statements permitted for a presenter type and form type with the
@@ -57,61 +57,64 @@ public class PresenterDetailsServiceImpl implements PresenterDetailsService {
     private final AccountService accountService;
     private final ExemptUserService exemptUserService;
     private final PresenterTypeMatrixService presenterTypeMatrixService;
-    private final FormTypeGuard formTypeGuard;
 
     public PresenterDetailsServiceImpl(final StatementTypeMatrixService statementTypeMatrixService,
                                        final IndividualUserService individualUserService,
                                        final AcspUserService acspUserService,
                                        final AccountService accountService,
                                        final ExemptUserService exemptUserService,
-                                       final PresenterTypeMatrixService presenterTypeMatrixService,
-                                       final FormTypeGuard formTypeGuard) {
+                                       final PresenterTypeMatrixService presenterTypeMatrixService) {
         this.statementTypeMatrixService = statementTypeMatrixService;
         this.individualUserService = individualUserService;
         this.acspUserService = acspUserService;
         this.accountService = accountService;
         this.exemptUserService = exemptUserService;
         this.presenterTypeMatrixService = presenterTypeMatrixService;
-        this.formTypeGuard = formTypeGuard;
     }
 
     /** {@inheritDoc} */
     @Override
-    public ServiceResult<PresenterDetails> getPresenterDetails(final String userId, final String formType,
-                                                               final String presenterType) {
+    public ServiceResult<PresenterDetails> getPresenterDetails(final String userId, final FormType formType,
+                                                               final PresenterType presenterType) {
 
-        final var formTypeEnum = formTypeGuard.fromQuery(formType);
-        if (formTypeEnum.hasFailed()) {
-            return ServiceResult.invalid(Guarded.combinedErrors(formTypeEnum));
-        }
-        final var presenterTypesForForm = presenterTypeMatrixService.presenterTypesAllowedFor(formTypeEnum.value());
+        final var presenterTypesForForm = presenterTypeMatrixService.presenterTypesAllowedFor(formType);
 
-        final var presenterTypeEnum = PresenterType.find(presenterType)
-            .orElseThrow(() -> new PresenterTypeNotFoundException("Presenter Type: " + presenterType));
-        if (!presenterTypesForForm.contains(presenterTypeEnum)) {
-            throw new PresenterTypeNotValidException("Presenter Type is not valid for Form Type");
+        if (!presenterTypesForForm.contains(presenterType)) {
+            return unprocessableResult("Presenter Type is not valid for Form Type");
         }
 
         final var presenterDetails = new PresenterDetails();
         presenterDetails.setStatements(statementTypeMatrixService
-            .statementTypesAllowedFor(presenterTypeEnum, formTypeEnum.value())
+            .statementTypesAllowedFor(presenterType, formType)
             .statementCodes());
 
-        switch (presenterTypeEnum) {
-            case ACSP -> {
-                final var passthroughToken = RequestHelper.requirePassthroughToken();
-                final var acsp = getAcspDetails(userId, passthroughToken);
-                presenterDetails.setUserId(userId);
-                presenterDetails.setAcsp(acsp);
+        try {
+            switch (presenterType) {
+                case ACSP -> {
+                    final var passthroughToken = RequestHelper.requirePassthroughToken();
+                    final var acsp = getAcspDetails(userId, passthroughToken);
+                    presenterDetails.setUserId(userId);
+                    presenterDetails.setAcsp(acsp);
+                }
+                case OFFICIAL_RECEIVER -> presenterDetails.setExempt(getExemptDetails(userId));
+                default -> {
+                    presenterDetails.setUserId(userId);
+                    final var includeDateOfBirth = presenterType != PresenterType.INDIVIDUAL_FILING_FOR_SELF;
+                    presenterDetails.setIndividual(getIndividual(userId, includeDateOfBirth));
+                }
             }
-            case OFFICIAL_RECEIVER -> presenterDetails.setExempt(getExemptDetails(userId));
-            default -> {
-                presenterDetails.setUserId(userId);
-                final var includeDateOfBirth = presenterTypeEnum != PresenterType.INDIVIDUAL_FILING_FOR_SELF;
-                presenterDetails.setIndividual(getIndividual(userId, includeDateOfBirth));
-            }
+        } catch (final PresenterNotExemptException | PresenterNotValidAcspException
+                       | PresenterNotVerifiedException exception) {
+            return unprocessableResult(exception.getMessage());
         }
         return ServiceResult.found(presenterDetails);
+    }
+
+    private static ServiceResult<PresenterDetails> unprocessableResult(final String message) {
+        final var error = Err.invalidQueryParameterBuilderWithLocation("presenter_type")
+            .withError(message)
+            .build();
+        return ServiceResult.unprocessable(new Errors(error));
     }
 
     /**

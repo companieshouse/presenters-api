@@ -41,17 +41,12 @@ import uk.gov.companieshouse.api.identityverification.model.CurrentName;
 import uk.gov.companieshouse.api.identityverification.model.Identity;
 import uk.gov.companieshouse.api.identityverification.model.Uvid;
 import uk.gov.companieshouse.api.presenters.model.PresenterDetails;
-import uk.gov.companieshouse.presentersapi.data.bimaps.FormGroupFormTypeBiMap;
 import uk.gov.companieshouse.presentersapi.data.enums.AssociationStatementType;
 import uk.gov.companieshouse.presentersapi.data.enums.DeliveryStatementType;
 import uk.gov.companieshouse.presentersapi.data.enums.FormType;
 import uk.gov.companieshouse.presentersapi.data.enums.PresenterType;
 import uk.gov.companieshouse.presentersapi.data.enums.VerificationStatementType;
-import uk.gov.companieshouse.presentersapi.exception.PresenterNotExemptException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterNotValidAcspException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotFoundException;
-import uk.gov.companieshouse.presentersapi.exception.PresenterTypeNotValidException;
-import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
+import uk.gov.companieshouse.presentersapi.exception.PresenterNotVerifiedException;
 import uk.gov.companieshouse.presentersapi.model.dao.ExemptUserDao;
 import uk.gov.companieshouse.presentersapi.model.domain.PresenterStatements;
 import uk.gov.companieshouse.presentersapi.service.AccountService;
@@ -60,13 +55,16 @@ import uk.gov.companieshouse.presentersapi.service.ExemptUserService;
 import uk.gov.companieshouse.presentersapi.service.IndividualUserService;
 import uk.gov.companieshouse.presentersapi.service.PresenterTypeMatrixService;
 import uk.gov.companieshouse.presentersapi.service.StatementTypeMatrixService;
+import uk.gov.companieshouse.service.ServiceResult;
+import uk.gov.companieshouse.service.ServiceResultStatus;
+import uk.gov.companieshouse.service.rest.err.Err;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PresenterDetailsServiceImpl tests")
 class PresenterDetailsServiceImplTest {
 
     private static final String USER_ID = "user123";
-    private static final String FORM_TYPE = "AD01";
+    private static final FormType FORM_TYPE = FormType.AD01;
     private static final String IDENTITY_ID = "identity-123";
     private static final String PERSONAL_CODE = "123456-123456";
     private static final String PASSTHROUGH_TOKEN = "passthrough-token";
@@ -85,8 +83,6 @@ class PresenterDetailsServiceImplTest {
     @Mock
     private PresenterTypeMatrixService presenterTypeMatrixService;
     @Mock
-    private FormGroupFormTypeBiMap formGroupFormTypeBiMap;
-    @Mock
     private ExemptUserDao exemptUserDao;
 
     private PresenterDetailsServiceImpl service;
@@ -96,10 +92,9 @@ class PresenterDetailsServiceImplTest {
     void setUp() {
         request = new MockHttpServletRequest();
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-        final var formTypeGuard = new FormTypeGuard(formGroupFormTypeBiMap);
         service = new PresenterDetailsServiceImpl(
             statementTypeMatrixService, individualUserService, acspUserService, accountService, exemptUserService,
-            presenterTypeMatrixService, formTypeGuard);
+            presenterTypeMatrixService);
     }
 
     @AfterEach
@@ -118,7 +113,7 @@ class PresenterDetailsServiceImplTest {
                 EnumSet.of(VerificationStatementType.VERIFIED_STATEMENT)));
 
         final PresenterDetails result = service.getPresenterDetails(
-            USER_ID, FORM_TYPE, PresenterType.INDIVIDUAL_FILING_FOR_SELF.code()).getData();
+            USER_ID, FORM_TYPE, PresenterType.INDIVIDUAL_FILING_FOR_SELF).getData();
 
         assertThat(result.getUserId(), is(USER_ID));
         assertThat(result.getStatements(), is(List.of("verified-statement")));
@@ -143,7 +138,7 @@ class PresenterDetailsServiceImplTest {
             .thenReturn(new Uvid().uvid(PERSONAL_CODE));
 
         final var result = service.getPresenterDetails(
-            USER_ID, FORM_TYPE, PresenterType.INDIVIDUAL_FILING_FOR_SELF.code()).getData();
+            USER_ID, FORM_TYPE, PresenterType.INDIVIDUAL_FILING_FOR_SELF).getData();
 
         assertThat(result.getIndividual().getPersonalCode(), is(PERSONAL_CODE));
         assertThat(result.getIndividual().getVerificationId(), is(IDENTITY_ID));
@@ -159,7 +154,7 @@ class PresenterDetailsServiceImplTest {
             .thenReturn(Optional.of(activeAcspMembership()));
 
         final PresenterDetails result = service.getPresenterDetails(
-            USER_ID, FORM_TYPE, PresenterType.ACSP.code()).getData();
+            USER_ID, FORM_TYPE, PresenterType.ACSP).getData();
 
         assertThat(result.getUserId(), is(USER_ID));
         assertThat(result.getStatements(), is(List.of()));
@@ -179,12 +174,10 @@ class PresenterDetailsServiceImplTest {
         givenPresenterTypes(PresenterType.ACSP);
         givenStatements(PresenterType.ACSP, emptyStatements());
         when(acspUserService.getAcspMembershipForUser(USER_ID, PASSTHROUGH_TOKEN)).thenReturn(Optional.empty());
-        final var presenterType = PresenterType.ACSP.code();
+        final var presenterType = PresenterType.ACSP;
 
-        final var exception = assertThrows(PresenterNotValidAcspException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
-
-        assertThat(exception.getMessage(), is("User is not associated with an ACSP"));
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType);
+        assertUnprocessableResult(result, "User is not associated with an ACSP");
     }
 
     @Test
@@ -194,10 +187,10 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.ACSP, emptyStatements());
         when(acspUserService.getAcspMembershipForUser(USER_ID, PASSTHROUGH_TOKEN))
             .thenReturn(Optional.of(activeAcspMembership().membershipStatus(MembershipStatusEnum.REMOVED)));
-        final var presenterType = PresenterType.ACSP.code();
+        final var presenterType = PresenterType.ACSP;
 
-        assertThrows(PresenterNotValidAcspException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType);
+        assertUnprocessableResult(result, "User is not associated with an ACSP");
     }
 
     @ParameterizedTest
@@ -208,11 +201,10 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.ACSP, emptyStatements());
         when(acspUserService.getAcspMembershipForUser(USER_ID, PASSTHROUGH_TOKEN))
                 .thenReturn(Optional.of(activeAcspMembership().acspStatus(acspStatus)));
-        final var presenterType = PresenterType.ACSP.code();
+        final var presenterType = PresenterType.ACSP;
 
-        final var exception = assertThrows(PresenterNotValidAcspException.class,
-                () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
-        assertThat(exception.getMessage(), is("User is not associated with an ACSP"));
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType);
+        assertUnprocessableResult(result, "User is not associated with an ACSP");
     }
 
     @Test
@@ -222,7 +214,7 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.ACSP, emptyStatements());
         when(acspUserService.getAcspMembershipForUser(USER_ID, PASSTHROUGH_TOKEN))
             .thenReturn(Optional.of(activeAcspMembership().userEmail(null)));
-        final var presenterType = PresenterType.ACSP.code();
+        final var presenterType = PresenterType.ACSP;
 
         final var exception = assertThrows(ResponseStatusException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
@@ -242,7 +234,7 @@ class PresenterDetailsServiceImplTest {
         when(exemptUserService.getExemptUserByEmail(USER_EMAIL)).thenReturn(Optional.of(exemptUserDao));
 
         final PresenterDetails result = service.getPresenterDetails(
-            USER_ID, FORM_TYPE, PresenterType.OFFICIAL_RECEIVER.code()).getData();
+            USER_ID, FORM_TYPE, PresenterType.OFFICIAL_RECEIVER).getData();
 
         assertThat(result.getStatements(), is(List.of()));
         assertThat(result.getExempt(), is(notNullValue()));
@@ -258,12 +250,10 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.OFFICIAL_RECEIVER, emptyStatements());
         when(accountService.getUserEmailByUserId(USER_ID)).thenReturn(USER_EMAIL);
         when(exemptUserService.getExemptUserByEmail(USER_EMAIL)).thenReturn(Optional.empty());
-        final var presenterType = PresenterType.OFFICIAL_RECEIVER.code();
+        final var presenterType = PresenterType.OFFICIAL_RECEIVER;
 
-        final var exception = assertThrows(PresenterNotExemptException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
-
-        assertThat(exception.getMessage(), is("User is not exempt"));
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType);
+        assertUnprocessableResult(result, "User is not exempt");
     }
 
     @Test
@@ -272,7 +262,7 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.OFFICIAL_RECEIVER, emptyStatements());
         final var cause = new URIValidationException("Invalid URI");
         when(accountService.getUserEmailByUserId(USER_ID)).thenThrow(cause);
-        final var presenterType = PresenterType.OFFICIAL_RECEIVER.code();
+        final var presenterType = PresenterType.OFFICIAL_RECEIVER;
 
         final var exception = assertThrows(ResponseStatusException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
@@ -292,12 +282,25 @@ class PresenterDetailsServiceImplTest {
         givenStatements(presenterType, emptyStatements());
 
         final PresenterDetails result = service.getPresenterDetails(
-            USER_ID, FORM_TYPE, presenterType.code()).getData();
+            USER_ID, FORM_TYPE, presenterType).getData();
 
         assertThat(result.getIndividual().getPersonalCode(), is(PERSONAL_CODE));
         assertThat(result.getIndividual().getVerificationId(), is(IDENTITY_ID));
         verify(individualUserService).getIdentityByUserId(USER_ID);
         verify(individualUserService).getActiveUvidByIdentityId(IDENTITY_ID);
+    }
+
+    @Test
+    void shouldReturnUnprocessableWhenUserIsNotVerified() throws URIValidationException {
+        givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
+        givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
+        when(individualUserService.getIdentityByUserId(USER_ID))
+            .thenThrow(new PresenterNotVerifiedException("User has not completed their identity verification"));
+
+        final var result = service.getPresenterDetails(
+            USER_ID, FORM_TYPE, PresenterType.INDIVIDUAL_FILING_FOR_SELF);
+
+        assertUnprocessableResult(result, "User has not completed their identity verification");
     }
 
     @ParameterizedTest
@@ -309,7 +312,7 @@ class PresenterDetailsServiceImplTest {
         givenIdentityDetails();
         givenStatements(presenterType, emptyStatements());
 
-        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType.code()).getData();
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType).getData();
 
         assertThat(result.getIndividual().getDateOfBirth().getDay(), is(10));
         assertThat(result.getIndividual().getDateOfBirth().getMonth(), is(12));
@@ -324,10 +327,8 @@ class PresenterDetailsServiceImplTest {
         givenPresenterTypes(presenterType);
         givenStatements(presenterType, emptyStatements());
         when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity().dateOfBirth(null));
-        final var presenterTypeCode = presenterType.code();
-
         final var exception = assertThrows(ResponseStatusException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterTypeCode));
+            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
 
         assertThat(exception.getStatusCode(), is(HttpStatus.BAD_GATEWAY));
         assertThat(exception.getReason(), is("Identity-verification returned incomplete individual details"));
@@ -336,22 +337,11 @@ class PresenterDetailsServiceImplTest {
     @Test
     void shouldRejectPresenterTypeNotAvailableForForm() {
         givenPresenterTypes(PresenterType.ACSP);
-        final var presenterType = PresenterType.OFFICER_EMPLOYEE.code();
+        final var presenterType = PresenterType.OFFICER_EMPLOYEE;
 
-        assertThrows(PresenterTypeNotValidException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
+        final var result = service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType);
+        assertUnprocessableResult(result, "Presenter Type is not valid for Form Type");
 
-        verifyNoInteractions(individualUserService, statementTypeMatrixService);
-    }
-
-    @Test
-    void shouldThrowExceptionWhenPresenterTypeIsUnsupported() {
-        givenPresenterTypes(PresenterType.ACSP);
-
-        final var exception = assertThrows(PresenterTypeNotFoundException.class,
-            () -> service.getPresenterDetails(USER_ID, FORM_TYPE, "unsupported-type"));
-
-        assertThat(exception.getMessage(), is("Presenter Type: unsupported-type"));
         verifyNoInteractions(individualUserService, statementTypeMatrixService);
     }
 
@@ -361,7 +351,7 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
         final var cause = new URIValidationException("Invalid URI");
         when(individualUserService.getIdentityByUserId(USER_ID)).thenThrow(cause);
-        final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF.code();
+        final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF;
 
         final var exception = assertThrows(ResponseStatusException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
@@ -377,7 +367,7 @@ class PresenterDetailsServiceImplTest {
         givenPresenterTypes(PresenterType.INDIVIDUAL_FILING_FOR_SELF);
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
         when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(identity);
-        final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF.code();
+        final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF;
 
         final var exception = assertThrows(ResponseStatusException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
@@ -394,7 +384,7 @@ class PresenterDetailsServiceImplTest {
         givenStatements(PresenterType.INDIVIDUAL_FILING_FOR_SELF, emptyStatements());
         when(individualUserService.getIdentityByUserId(USER_ID)).thenReturn(validIdentity());
         when(individualUserService.getActiveUvidByIdentityId(IDENTITY_ID)).thenReturn(uvid);
-        final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF.code();
+        final var presenterType = PresenterType.INDIVIDUAL_FILING_FOR_SELF;
 
         final var exception = assertThrows(ResponseStatusException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
@@ -412,7 +402,7 @@ class PresenterDetailsServiceImplTest {
         if (passthroughToken != null) {
             request.addHeader("ERIC-Access-Token", passthroughToken);
         }
-        final var presenterType = PresenterType.ACSP.code();
+        final var presenterType = PresenterType.ACSP;
 
         final var exception = assertThrows(ResponseStatusException.class,
             () -> service.getPresenterDetails(USER_ID, FORM_TYPE, presenterType));
@@ -465,6 +455,15 @@ class PresenterDetailsServiceImplTest {
             .acspName("Example ACSP Ltd")
             .userEmail("ada@example.com")
             .userDisplayName("Not Provided");
+    }
+
+    private static void assertUnprocessableResult(
+        final ServiceResult<PresenterDetails> result, final String message) {
+        assertThat(result.getStatus(), is(ServiceResultStatus.UNPROCESSABLE));
+        final var expectedError = Err.invalidQueryParameterBuilderWithLocation("presenter_type")
+            .withError(message)
+            .build();
+        assertThat(result.getErrors().containsError(expectedError), is(true));
     }
 
     private void givenPresenterTypes(final PresenterType... presenterTypes) {
