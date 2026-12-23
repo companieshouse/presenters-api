@@ -5,6 +5,8 @@ import org.springframework.web.bind.annotation.RestController;
 import uk.gov.companieshouse.api.presenters.api.PresenterDetailsRequestApi;
 import uk.gov.companieshouse.api.presenters.model.PresenterDetails;
 import uk.gov.companieshouse.presentersapi.annotation.FeatureFlag;
+import uk.gov.companieshouse.presentersapi.data.enums.FormType;
+import uk.gov.companieshouse.presentersapi.data.enums.PresenterType;
 import uk.gov.companieshouse.presentersapi.guard.FormTypeGuard;
 import uk.gov.companieshouse.presentersapi.guard.Guarded;
 import uk.gov.companieshouse.presentersapi.guard.PresenterTypeGuard;
@@ -64,9 +66,8 @@ public class PresenterDetailsControllerImpl implements PresenterDetailsRequestAp
     @Override
     public ResponseEntity<ChResponseBody<PresenterDetails>> getPresenterDetails(final String formType, final String presenterType) {
 
-        final var guardedFormType = formTypeGuard.fromQuery(formType);
-        final var guardedPresenterType = presenterTypeGuard.fromQuery(presenterType);
-        final Errors errors = Guarded.combinedErrors(guardedFormType, guardedPresenterType);
+        final var guards = guardForBadRequest(formType, presenterType);
+        final var errors = guards.errors();
         if (errors.hasErrors()) {
             return responseEntityFactory.createResponse(ServiceResult.invalid(errors));
         }
@@ -74,9 +75,21 @@ public class PresenterDetailsControllerImpl implements PresenterDetailsRequestAp
         final var userId = RequestHelper.getChsUserId();
 
         final var serviceResult = presenterDetailsService.getPresenterDetails(
-            userId, guardedFormType.value(), guardedPresenterType.value());
+            userId, guards.guardedFormType().value(), guards.guardedPresenterType().value());
 
         return responseEntityFactory.createResponse(serviceResult);
     }
 
+    private PresenterDetailsGuards guardForBadRequest(final String formType, final String presenterType) {
+        final var guardedFormType = formTypeGuard.fromQuery(formType);
+        final var guardedPresenterType = presenterTypeGuard.fromQuery(presenterType);
+
+        return new PresenterDetailsGuards(guardedFormType, guardedPresenterType);
+    }
+
+    private record PresenterDetailsGuards(Guarded<FormType> guardedFormType, Guarded<PresenterType> guardedPresenterType) {
+        private Errors errors() {
+            return Guarded.combinedErrors(guardedFormType, guardedPresenterType);
+        }
+    }
 }
